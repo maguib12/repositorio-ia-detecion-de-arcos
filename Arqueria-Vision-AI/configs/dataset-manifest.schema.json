@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0.0",
+  "description": "One row per candidate frame. COCO annotations are linked by annotation_file and annotation_image_id.",
+  "required_columns": [
+    "frame_id",
+    "source_video_id",
+    "session_id",
+    "archer_id",
+    "frame_index",
+    "timestamp_ms",
+    "image_path",
+    "split",
+    "annotation_file",
+    "annotation_image_id",
+    "review_status",
+    "source_sha256"
+  ],
+  "allowed_splits": ["train", "val", "test", "quarantine"],
+  "allowed_review_status": ["pending", "reviewed", "approved", "rejected"],
+  "privacy": {
+    "identifiers_must_be_pseudonymous": true,
+    "no_direct_personal_identifiers": true,
+    "source_video_id_must_be_stable_across_all_frames_from_same_video": true
+  },
+  "grouping": {
+    "primary_group": "source_video_id",
+    "secondary_group": "session_id",
+    "rule": "A source_video_id and session_id may each belong to only one of train, val, or test. Quarantine rows are excluded from split assignments."
+  },
+  "integrity": {
+    "frame_id_unique": true,
+    "image_path_relative": true,
+    "source_sha256_hex_length": 64,
+    "frame_index_non_negative_integer": true,
+    "timestamp_ms_non_negative_integer": true,
+    "annotation_image_id_non_negative_integer": true
+  }
+}
