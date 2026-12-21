@@ -135,6 +135,8 @@ def audit(classes_path, coco_paths, root, manifest_path=None):
 
 
 def write_report(report, json_out, csv_out):
+    Path(json_out).parent.mkdir(parents=True, exist_ok=True)
+    Path(csv_out).parent.mkdir(parents=True, exist_ok=True)
     Path(json_out).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     with Path(csv_out).open("w", newline="", encoding="utf-8") as handle:
         fields = ["class_id", "class_name", "display_name", "instances", "images_with_class"]
