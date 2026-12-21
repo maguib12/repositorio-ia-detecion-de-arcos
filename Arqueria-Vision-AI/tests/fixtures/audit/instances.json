@@ -30,6 +30,58 @@
     {
       "id": 0,
       "name": "bow"
+    },
+    {
+      "id": 1,
+      "name": "upper_limb"
+    },
+    {
+      "id": 2,
+      "name": "lower_limb"
+    },
+    {
+      "id": 3,
+      "name": "string"
+    },
+    {
+      "id": 4,
+      "name": "cable"
+    },
+    {
+      "id": 5,
+      "name": "riser"
+    },
+    {
+      "id": 6,
+      "name": "sight"
+    },
+    {
+      "id": 7,
+      "name": "arrow"
+    },
+    {
+      "id": 8,
+      "name": "rest"
+    },
+    {
+      "id": 9,
+      "name": "stabilizer"
+    },
+    {
+      "id": 10,
+      "name": "clicker"
+    },
+    {
+      "id": 11,
+      "name": "plunger"
+    },
+    {
+      "id": 12,
+      "name": "peep_sight"
+    },
+    {
+      "id": 13,
+      "name": "d_loop"
     }
   ]
 }
