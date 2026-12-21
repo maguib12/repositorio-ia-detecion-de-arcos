@@ -113,7 +113,7 @@ def main():
     args = parser.parse_args()
     errors = validate_manifest(args.manifest, args.root, args.check_files)
     if errors:
-        print("\\n".join("ERROR: " + error for error in errors))
+        print("\n".join("ERROR: " + error for error in errors))
         return 1
     print("Manifest validation passed.")
     return 0
