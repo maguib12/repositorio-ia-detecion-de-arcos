@@ -30,4 +30,6 @@ jobs:
       - name: Compile Python files
         run: python -m py_compile scripts/validate_coco.py scripts/check_split_leakage.py scripts/validate_manifest.py
       - name: Run unit tests
-        run: python -m unittest discover -s tests -v\n      - name: Validate example manifest\n        run: python scripts/validate_manifest.py --manifest configs/dataset-manifest.example.csv --root .
+        run: python -m unittest discover -s tests -v
+      - name: Validate example manifest
+        run: python scripts/validate_manifest.py --manifest configs/dataset-manifest.example.csv --root .
