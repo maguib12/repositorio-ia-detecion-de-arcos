@@ -1,0 +1,90 @@
+{
+  "repository": "https://github.com/supervisely-ecosystem/RT-DETRv2",
+  "fork": true,
+  "upstream_source": "https://github.com/lyuwenyu/RT-DETR",
+  "reviewed_ref": "main",
+  "reviewed_commit": "0750513d095c7bf31c80f7f06cf705a0d463c7b7",
+  "commit_date": "2026-09-03T23:55:20Z",
+  "license": {
+    "repository_spdx": "Apache-2.0",
+    "license_file": "https://github.com/supervisely-ecosystem/RT-DETRv2/blob/main/LICENSE",
+    "scope_note": "This identifies the repository code license only. It does not independently establish the license/terms of every pretrained checkpoint or third-party artifact."
+  },
+  "implementation": {
+    "path": "rtdetrv2_pytorch",
+    "framework": "PyTorch",
+    "documented_framework_versions": [
+      {
+        "torch": "2.4",
+        "torchvision": "0.19"
+      },
+      {
+        "torch": "2.2",
+        "torchvision": "0.17"
+      },
+      {
+        "torch": "2.1",
+        "torchvision": "0.16"
+      },
+      {
+        "torch": "2.0",
+        "torchvision": "0.15"
+      }
+    ],
+    "requirements_file": "rtdetrv2_pytorch/requirements.txt",
+    "requirements_content": [
+      "torch>=2.0.1",
+      "torchvision>=0.15.2",
+      "pycocotools",
+      "PyYAML",
+      "tensorboard"
+    ]
+  },
+  "candidate_pretrained_model": {
+    "name": "RT-DETRv2-S",
+    "config_path": "rtdetrv2_pytorch/configs/rtdetrv2/rtdetrv2_r18vd_120e_coco.yml",
+    "config_blob_sha": "0a4557bcf4bb1b982ebc4f0140529214b2a6ac69",
+    "checkpoint_url": "https://github.com/lyuwenyu/storage/releases/download/v0.2/rtdetrv2_r18vd_120e_coco_rerun_48.1.pth",
+    "documented_input_size": 640,
+    "documented_coco_ap": 48.1,
+    "status": "candidate_only_not_approved_for_archery"
+  },
+  "export": {
+    "script_path": "rtdetrv2_pytorch/tools/export_onnx.py",
+    "script_blob_sha": "13a683e0d9eae5d2781e9aa54bec742319974296",
+    "input_tensor": "images",
+    "input_example_shape": [
+      1,
+      3,
+      640,
+      640
+    ],
+    "input_dtype_in_export_example": "torch float default; config/export pipeline must be validated",
+    "additional_input": "orig_target_sizes",
+    "output_names": [
+      "labels",
+      "boxes",
+      "scores"
+    ],
+    "dynamic_axes": [
+      "batch dimension of images",
+      "batch dimension of orig_target_sizes"
+    ],
+    "opset_version": 16,
+    "postprocess_in_graph": true,
+    "important": "Exporter wraps cfg.postprocessor.deploy(); outputs are labels, boxes, scores, not the previous generic names. Verify exact normalization, image resize, box coordinate units and ordering by inspecting dataset transforms and deployment inference code before changing production contract."
+  },
+  "known_limitations": {
+    "data_domain": "COCO pretrained metrics are not performance evidence for archery components.",
+    "small_objects": "Need a dedicated validation for string, cables, d-loop, clicker and small/occluded parts.",
+    "checkpoint_terms": "Review checkpoint hosting/release terms separately before commercial or redistributed use.",
+    "browser_runtime": "Exporter supports ONNX generation; ONNX Runtime Web WASM/WebGPU compatibility still needs independent tests."
+  },
+  "next_gates": [
+    "Inspect dataset transforms and deployment inference code at the pinned commit to determine exact RGB/BGR handling, normalization, resize/padding and box coordinate conventions.",
+    "Verify checkpoint release provenance and terms.",
+    "Choose final backbone/size based on target hardware and held-out archery validation, not COCO AP alone.",
+    "Train/fine-tune using session/video-disjoint splits.",
+    "Run PyTorch-to-ONNX equivalence tests and browser WASM/WebGPU tests."
+  ]
+}
