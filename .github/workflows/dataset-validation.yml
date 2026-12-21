@@ -1,0 +1,33 @@
+name: Dataset validation
+
+on:
+  push:
+    paths:
+      - "Arqueria-Vision-AI/**"
+      - ".github/workflows/dataset-validation.yml"
+  pull_request:
+    paths:
+      - "Arqueria-Vision-AI/**"
+      - ".github/workflows/dataset-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Arqueria-Vision-AI
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile Python files
+        run: python -m py_compile scripts/validate_coco.py scripts/check_split_leakage.py
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
