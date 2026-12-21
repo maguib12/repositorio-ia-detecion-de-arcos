@@ -28,10 +28,12 @@ jobs:
         with:
           python-version: "3.11"
       - name: Compile Python files
-        run: python -m py_compile scripts/validate_coco.py scripts/check_split_leakage.py scripts/validate_manifest.py scripts/audit_dataset.py scripts/review_annotations.py scripts/apply_annotation_review.py
+        run: python -m py_compile scripts/validate_coco.py scripts/check_split_leakage.py scripts/validate_manifest.py scripts/audit_dataset.py scripts/review_annotations.py scripts/apply_annotation_review.py scripts/validate_model_contract.py
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
       - name: Audit synthetic dataset fixture
         run: python scripts/audit_dataset.py --classes configs/classes.json --root tests/fixtures/audit --coco instances.json --manifest manifest.csv --json-out reports/audit.json --csv-out reports/coverage.csv
       - name: Validate example manifest
         run: python scripts/validate_manifest.py --manifest configs/dataset-manifest.example.csv --root .
+      - name: Validate draft model contract structure
+        run: python scripts/validate_model_contract.py --allow-draft
