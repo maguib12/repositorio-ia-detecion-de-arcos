@@ -1,0 +1,24 @@
+# Datos privados
+/datasets/raw/
+/datasets/images/
+/datasets/annotations/
+/datasets/splits/
+
+# Modelos pesados
+/models/checkpoints/
+/models/onnx/
+*.pt
+*.pth
+*.onnx
+*.engine
+*.safetensors
+
+# Entornos y resultados
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+/reports/
+/runs/
+/logs/
