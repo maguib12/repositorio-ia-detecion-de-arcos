@@ -1,12 +1,12 @@
-# Pruebas
+# Pruebas automatizadas
 
-Ejecutar desde `Arqueria-Vision-AI`:
+Desde la carpeta `Arqueria-Vision-AI`:
 
 ```bash
-python -m unittest discover -s tests -v
 python -m py_compile scripts/validate_coco.py scripts/check_split_leakage.py
+python -m unittest discover -s tests -v
 ```
 
-Cobertura actual: integridad COCO básica, categorías desconocidas, cajas fuera de imagen y archivos de imagen faltantes. Pendiente ampliar pruebas de particiones, contrato del modelo, ONNX checker y comparación PyTorch/ONNX.
+GitHub Actions ejecuta ambos comandos en cada push o pull request que modifique esta carpeta.
 
-Las pruebas usan datos sintéticos y no sustituyen la validación del dataset real.
+Las pruebas usan fixtures sintéticos. No validan un dataset real ni certifican el rendimiento de un modelo. Para validar datos reales se deben ejecutar los scripts con rutas locales autorizadas y revisar los informes.
