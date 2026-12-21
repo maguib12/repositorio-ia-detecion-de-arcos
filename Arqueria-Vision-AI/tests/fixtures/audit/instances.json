@@ -1,0 +1,87 @@
+{
+  "images": [
+    {
+      "id": 10,
+      "file_name": "frame-a.jpg",
+      "width": 100,
+      "height": 80
+    },
+    {
+      "id": 11,
+      "file_name": "frame-b.jpg",
+      "width": 100,
+      "height": 80
+    }
+  ],
+  "annotations": [
+    {
+      "id": 1,
+      "image_id": 10,
+      "category_id": 0,
+      "bbox": [
+        10,
+        10,
+        20,
+        20
+      ]
+    }
+  ],
+  "categories": [
+    {
+      "id": 0,
+      "name": "bow"
+    },
+    {
+      "id": 1,
+      "name": "upper_limb"
+    },
+    {
+      "id": 2,
+      "name": "lower_limb"
+    },
+    {
+      "id": 3,
+      "name": "string"
+    },
+    {
+      "id": 4,
+      "name": "cable"
+    },
+    {
+      "id": 5,
+      "name": "riser"
+    },
+    {
+      "id": 6,
+      "name": "sight"
+    },
+    {
+      "id": 7,
+      "name": "arrow"
+    },
+    {
+      "id": 8,
+      "name": "rest"
+    },
+    {
+      "id": 9,
+      "name": "stabilizer"
+    },
+    {
+      "id": 10,
+      "name": "clicker"
+    },
+    {
+      "id": 11,
+      "name": "plunger"
+    },
+    {
+      "id": 12,
+      "name": "peep_sight"
+    },
+    {
+      "id": 13,
+      "name": "d_loop"
+    }
+  ]
+}
