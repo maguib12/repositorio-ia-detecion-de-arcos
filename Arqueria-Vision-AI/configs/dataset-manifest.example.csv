@@ -1,0 +1,4 @@
+# Manifiesto maestro de fotogramas de Arquería Visión AI
+# CSV UTF-8. Una fila representa un fotograma candidato, no una anotación individual.
+# No incluir nombres, correos, rostros ni rutas absolutas con datos personales.
+frame_id,source_video_id,session_id,archer_id,frame_index,timestamp_ms,image_path,split,annotation_file,annotation_image_id,review_status,source_sha256
