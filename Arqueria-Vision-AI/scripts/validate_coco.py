@@ -112,7 +112,7 @@ def main():
     args = parser.parse_args()
     errors = validate(args.annotations, args.images)
     if errors:
-        print("\\n".join("ERROR: " + error for error in errors))
+        print("\n".join("ERROR: " + error for error in errors))
         return 1
     print("COCO basic validation passed.")
     return 0
