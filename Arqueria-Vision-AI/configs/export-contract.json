@@ -1,0 +1,38 @@
+{
+  "contract_version": "1.0.0",
+  "model_family": "RT-DETRv2",
+  "task": "object_detection",
+  "input": {
+    "tensor_name": "images",
+    "layout": "NCHW",
+    "channels": 3,
+    "color_order": "RGB",
+    "width": 640,
+    "height": 640,
+    "dtype": "float32",
+    "normalization": "Must match the selected upstream checkpoint/config exactly; document mean/std and resize/letterbox policy before export."
+  },
+  "outputs": {
+    "expected_semantics": [
+      "class_ids",
+      "boxes_xyxy",
+      "confidence_scores"
+    ],
+    "coordinate_space": "Original image pixel coordinates after postprocessing; verify exact upstream exporter behavior."
+  },
+  "runtime": {
+    "target": "onnxruntime-web",
+    "providers_to_test": [
+      "wasm",
+      "webgpu"
+    ],
+    "note": "Provider availability depends on browser/device. WASM is the compatibility baseline."
+  },
+  "validation": {
+    "onnx_checker_required": true,
+    "compare_against_pytorch": true,
+    "fixed_test_images_required": true,
+    "record_max_abs_error": true,
+    "record_detection_agreement": true
+  }
+}

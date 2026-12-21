@@ -1,0 +1,73 @@
+# Arquería Visión AI
+
+Repositorio independiente para preparar datos, entrenar, evaluar y exportar modelos de visión artificial para Arquería Visión Next.
+
+## Primer objetivo
+
+Entrenar un detector de componentes del arco con **RT-DETRv2 (PyTorch)** y exportar un modelo ONNX validado. La aplicación principal solo recibirá el modelo de producción, sus etiquetas y metadatos.
+
+## Principios
+
+- No subir videos privados ni datos personales al repositorio.
+- Mantener separados los conjuntos de entrenamiento, validación y prueba por sesión/video de origen.
+- No considerar fotogramas casi idénticos como evidencia independiente.
+- Medir resultados por clase; no declarar el modelo listo solo por completar épocas.
+- Registrar versión del código, dataset, pesos, configuración y exportación.
+- Conservar el preprocesamiento y postprocesamiento exactos al comparar PyTorch con ONNX.
+
+## Estructura
+
+```text
+datasets/
+  raw/                 # No versionar videos privados
+  images/
+  annotations/
+  splits/
+configs/
+notebooks/
+src/data/
+src/evaluation/
+src/export/
+models/checkpoints/    # No versionar checkpoints grandes
+models/onnx/           # Solo modelos aprobados/versionados
+reports/
+tests/
+```
+
+## Modelo inicial
+
+Implementación de referencia: https://github.com/lyuwenyu/RT-DETR
+
+Se usará la rama RT-DETRv2 PyTorch. Antes de ejecutar entrenamiento, se debe fijar un commit/tag concreto del repositorio upstream y revisar sus dependencias/licencia. No se debe instalar una versión flotante `main` para un entrenamiento reproducible.
+
+## Flujo de trabajo
+
+1. Exportar anotaciones desde Arquería Visión Next.
+2. Convertirlas a COCO y validar imágenes, cajas, categorías y archivos.
+3. Separar train/val/test por video o sesión, no aleatoriamente por fotograma.
+4. Inspeccionar visualmente una muestra de cada clase.
+5. Entrenar RT-DETRv2 con pesos preentrenados.
+6. Evaluar mAP50, mAP50-95, precision y recall por clase.
+7. Revisar falsos positivos/negativos, especialmente en piezas pequeñas.
+8. Exportar ONNX con el exportador correspondiente a la configuración/checkpoint.
+9. Comparar salidas PyTorch y ONNX sobre un conjunto fijo.
+10. Publicar únicamente el artefacto aprobado para la aplicación.
+
+## Clases iniciales
+
+Ver `configs/classes.json`. La taxonomía es una primera propuesta y debe reconciliarse con los nombres exactos usados por las anotaciones existentes antes de convertir datos.
+
+## Datos
+
+No subir aquí videos originales, rostros, nombres de arqueros ni material privado. Usar identificadores seudónimos para sesiones y arqueros. Los datos se almacenarán de forma privada y con autorización.
+
+## Estado
+
+- [x] Definición de arquitectura del repositorio.
+- [x] Taxonomía inicial propuesta.
+- [x] Especificación inicial de exportación.
+- [ ] Crear repositorio privado en GitHub.
+- [ ] Importar y validar anotaciones existentes.
+- [ ] Entrenar primera línea base.
+- [ ] Evaluar y exportar ONNX.
+- [ ] Integrar modelo en Arquería Visión Next.

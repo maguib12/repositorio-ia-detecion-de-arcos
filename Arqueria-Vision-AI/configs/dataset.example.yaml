@@ -1,0 +1,14 @@
+# Ejemplo conceptual de dataset COCO.
+# Completar rutas reales después de exportar y validar anotaciones.
+dataset:
+  format: coco
+  root: datasets
+  train_images: images/train
+  val_images: images/val
+  test_images: images/test
+  train_annotations: annotations/instances_train.json
+  val_annotations: annotations/instances_val.json
+  test_annotations: annotations/instances_test.json
+  classes_file: configs/classes.json
+  split_policy: group_by_source_video_or_session
+  prevent_near_duplicate_leakage: true

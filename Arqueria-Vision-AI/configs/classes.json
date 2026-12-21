@@ -1,0 +1,77 @@
+{
+  "schema_version": "1.0.0",
+  "task": "object_detection",
+  "classes": [
+    {
+      "id": 0,
+      "name": "bow",
+      "display_name": "Arco"
+    },
+    {
+      "id": 1,
+      "name": "upper_limb",
+      "display_name": "Pala superior"
+    },
+    {
+      "id": 2,
+      "name": "lower_limb",
+      "display_name": "Pala inferior"
+    },
+    {
+      "id": 3,
+      "name": "string",
+      "display_name": "Cuerda"
+    },
+    {
+      "id": 4,
+      "name": "cable",
+      "display_name": "Cable"
+    },
+    {
+      "id": 5,
+      "name": "riser",
+      "display_name": "Cuerpo del arco"
+    },
+    {
+      "id": 6,
+      "name": "sight",
+      "display_name": "Visor"
+    },
+    {
+      "id": 7,
+      "name": "arrow",
+      "display_name": "Flecha"
+    },
+    {
+      "id": 8,
+      "name": "rest",
+      "display_name": "Reposaflechas"
+    },
+    {
+      "id": 9,
+      "name": "stabilizer",
+      "display_name": "Estabilizador"
+    },
+    {
+      "id": 10,
+      "name": "clicker",
+      "display_name": "Clicker"
+    },
+    {
+      "id": 11,
+      "name": "plunger",
+      "display_name": "Botón de presión"
+    },
+    {
+      "id": 12,
+      "name": "peep_sight",
+      "display_name": "Peep sight"
+    },
+    {
+      "id": 13,
+      "name": "d_loop",
+      "display_name": "D-loop"
+    }
+  ],
+  "note": "Taxonomía propuesta. Reconciliar IDs/nombres con las anotaciones reales antes de convertir o entrenar."
+}

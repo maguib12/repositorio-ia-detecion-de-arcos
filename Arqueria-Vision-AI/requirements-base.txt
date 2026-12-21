@@ -1,0 +1,8 @@
+# Dependencias mínimas de validación de datos/exportación.
+# Las dependencias de RT-DETRv2 deben fijarse según el commit upstream elegido.
+numpy
+Pillow
+pycocotools
+onnx
+onnxruntime
+PyYAML
