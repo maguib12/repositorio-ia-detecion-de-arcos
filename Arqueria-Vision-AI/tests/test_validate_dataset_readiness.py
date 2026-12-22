@@ -60,6 +60,7 @@ class DatasetReadinessGateTests(unittest.TestCase):
         self.assertTrue(any("not approved" in e for e in report["errors"]))
 
     def test_manifest_image_must_match_coco_filename(self):
+        (self.images / "other.jpg").write_bytes(b"fixture")
         row = dict(self.row, image_path="images/other.jpg")
         self.write_manifest([row])
         report = self.run_gate()
