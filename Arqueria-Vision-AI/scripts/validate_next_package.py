@@ -79,6 +79,8 @@ def validate_package(path):
         except (ValueError, binascii.Error):
             errors.append(f"Asset {ident} contains invalid Base64.")
     annotation_ids = set()
+    source_by_sequence = {}
+    missing_source_count = 0
     for index, ann in enumerate(annotations):
         prefix = f"annotations[{index}]"
         if not isinstance(ann, dict):
@@ -90,6 +92,31 @@ def validate_package(path):
         annotation_ids.add(ident)
         if ann.get("bow") != bow:
             errors.append(f"{prefix} modality differs from package modality.")
+        source = ann.get("sourceVideo")
+        if source is None:
+            missing_source_count += 1
+        elif not isinstance(source, dict):
+            errors.append(f"{prefix} sourceVideo must be an object or null.")
+        else:
+            source_hash = source.get("sha256")
+            source_id = source.get("id")
+            if not isinstance(source_hash, str) or not re.fullmatch(r"[a-fA-F0-9]{64}", source_hash):
+                errors.append(f"{prefix} sourceVideo.sha256 must be a 64-character SHA-256 hex digest.")
+            elif source_id != "sha256:" + source_hash.lower():
+                errors.append(f"{prefix} sourceVideo.id must match sourceVideo.sha256.")
+            else:
+                source_key = (ann.get("sequenceId"), ann.get("athleteId"))
+                previous_source = source_by_sequence.get(source_key)
+                if previous_source is not None and previous_source != source_hash.lower():
+                    errors.append(f"{prefix} source-video hash conflicts with another annotation in the same sequence.")
+                source_by_sequence[source_key] = source_hash.lower()
+            for field in ("size", "durationMs"):
+                value = source.get(field)
+                if value is not None and (not isinstance(value, (int, float)) or isinstance(value, bool) or value < 0):
+                    errors.append(f"{prefix} sourceVideo.{field} must be a non-negative number or null.")
+            mime = source.get("mimeType")
+            if mime is not None and (not isinstance(mime, str) or not mime.startswith("video/")):
+                errors.append(f"{prefix} sourceVideo.mimeType must be a video MIME type or null.")
         review = ann.get("review")
         if not isinstance(review, dict) or review.get("status") != "approved":
             errors.append(f"{prefix} is not human-approved.")
@@ -163,8 +190,9 @@ def validate_package(path):
             warnings.append("manifest.assetCount does not match unique assets.")
         if manifest.get("annotationCount") != len(annotations):
             warnings.append("manifest.annotationCount does not match annotations.")
+    if missing_source_count:
+        warnings.append(f"{missing_source_count} annotation(s) have no verified source-video provenance; those records must remain quarantined.")
     warnings.extend([
-        "This package has no verified source-video SHA-256 or source-video identity.",
         "Legacy partition is not accepted as the final training split; reassign by source/session.",
         "A successful package check does not validate visual label correctness or COCO conversion.",
     ])
