@@ -61,5 +61,29 @@ class FrameChecklistTests(unittest.TestCase):
         self.assertIn("annotation_for_nonvisible_component",kinds)
 
 
+    def test_detects_entirely_missing_frame_profile(self):
+        self.write_rows([])
+        expected = self.root / "expected.csv"
+        with expected.open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(handle, fieldnames=["frame_id", "profile"])
+            writer.writeheader()
+            writer.writerow({"frame_id": "f1", "profile": "compound"})
+        report = validate_checklist(self.csv, self.coco, self.profiles, self.classes, expected)
+        self.assertIn("missing_frame_profile", {item["type"] for item in report["issues"]})
+
+    def test_detects_unexpected_frame_profile(self):
+        self.write_rows([
+            {"frame_id":"f1","profile":"compound","class_name":"bow","status":"visible","reason":""},
+            {"frame_id":"f1","profile":"compound","class_name":"string","status":"visible","reason":""},
+            {"frame_id":"f1","profile":"compound","class_name":"cable","status":"visible","reason":""}
+        ])
+        expected = self.root / "expected.csv"
+        with expected.open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(handle, fieldnames=["frame_id", "profile"])
+            writer.writeheader()
+        report = validate_checklist(self.csv, self.coco, self.profiles, self.classes, expected)
+        self.assertIn("unexpected_frame_profile", {item["type"] for item in report["issues"]})
+
+
 if __name__ == "__main__":
     unittest.main()

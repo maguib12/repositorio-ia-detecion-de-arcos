@@ -7,7 +7,7 @@ from collections import Counter
 from pathlib import Path
 
 
-def validate_checklist(checklist_path, coco_path, profiles_path, classes_path):
+def validate_checklist(checklist_path, coco_path, profiles_path, classes_path, expected_frame_profiles_path=None):
     checklist_path, coco_path, profiles_path, classes_path = map(Path, (checklist_path, coco_path, profiles_path, classes_path))
     profiles = json.loads(profiles_path.read_text(encoding="utf-8"))["profiles"]
     classes_data = json.loads(classes_path.read_text(encoding="utf-8"))
@@ -60,6 +60,34 @@ def validate_checklist(checklist_path, coco_path, profiles_path, classes_path):
         actual = {name for frame, profile, name in seen if frame == row["frame_id"] and profile == row["profile"]}
         for missing in sorted(expected - actual):
             issues.append({"type": "missing_checklist_row", "frame_id": row["frame_id"], "profile": row["profile"], "class_name": missing})
+
+    expected_pairs = set()
+    if expected_frame_profiles_path is not None:
+        with Path(expected_frame_profiles_path).open(newline="", encoding="utf-8-sig") as stream:
+            expected_reader = csv.DictReader(stream)
+            if not expected_reader.fieldnames or not {"frame_id", "profile"}.issubset(expected_reader.fieldnames):
+                raise ValueError("expected frame profiles CSV requires frame_id,profile")
+            for line, row in enumerate(expected_reader, start=2):
+                frame, profile = row["frame_id"].strip(), row["profile"].strip()
+                if not frame or not profile:
+                    issues.append({"line": line, "type": "expected_frame_profile_empty"})
+                    continue
+                pair = (frame, profile)
+                if pair in expected_pairs:
+                    issues.append({"line": line, "type": "duplicate_expected_frame_profile", "frame_id": frame, "profile": profile})
+                    continue
+                expected_pairs.add(pair)
+                if frame not in image_ids:
+                    issues.append({"line": line, "type": "expected_unknown_frame", "frame_id": frame})
+                if profile not in profiles:
+                    issues.append({"line": line, "type": "expected_unknown_profile", "profile": profile})
+
+        actual_pairs = {(r["frame_id"], r["profile"]) for r in rows}
+        for frame, profile in sorted(expected_pairs - actual_pairs):
+            issues.append({"type": "missing_frame_profile", "frame_id": frame, "profile": profile})
+        for frame, profile in sorted(actual_pairs - expected_pairs):
+            issues.append({"type": "unexpected_frame_profile", "frame_id": frame, "profile": profile})
+
     return {"frame_count": len({r["frame_id"] for r in rows}), "checklist_rows": len(rows),
             "issue_count": len(issues), "issues": issues,
             "status_counts": dict(Counter(r["status"] for r in rows)),
@@ -72,10 +100,13 @@ def main():
     parser.add_argument("--coco", type=Path, required=True)
     parser.add_argument("--profiles", type=Path, required=True)
     parser.add_argument("--classes", type=Path, required=True)
+    parser.add_argument("--expected-frame-profiles", type=Path,
+                        help="Optional CSV defining every expected frame_id,profile pair.")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
-        report = validate_checklist(args.checklist, args.coco, args.profiles, args.classes)
+        report = validate_checklist(args.checklist, args.coco, args.profiles, args.classes,
+                                    args.expected_frame_profiles)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError) as exc:
