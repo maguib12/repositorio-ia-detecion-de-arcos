@@ -246,7 +246,11 @@ def build_report(classes_path, profiles_path, split_coco, warn_below=5,
                 for missing in sorted(expected_names - actual_names):
                     issues.append({"level": "BLOCKER", "code": "checklist_incomplete",
                                    "message": f"{split}: {frame_id}/{profile} missing {missing}"})
-            pairs = {(r.get("frame_id"), r.get("profile")) for r in checklist if isinstance(r, dict)}
+            pairs = {(r.get("frame_id"), r.get("profile")) for r in checklist
+                     if isinstance(r, dict)
+                     and r.get("frame_id") in authoritative
+                     and r.get("profile") in profiles
+                     and authoritative[r.get("frame_id")] == r.get("profile")}
             for frame_id, profile in pairs:
                 expected_names = {c.get("class_name") for c in profiles[profile].get("components", [])}
                 actual_names = {r.get("class_name") for r in checklist
