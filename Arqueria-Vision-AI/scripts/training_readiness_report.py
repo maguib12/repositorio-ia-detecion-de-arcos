@@ -24,13 +24,17 @@ def build_report(classes_path, profiles_path, split_coco, warn_below=5,
         if not isinstance(row, dict):
             raise ValueError("each configured class must be an object")
         ident, name = row.get("id"), row.get("name")
-        if isinstance(ident, bool) or not isinstance(ident, int) or not isinstance(name, str) or not name.strip():
-            raise ValueError("classes.json must define integer IDs and non-empty names")
-        name = name.strip()
+        display_name = row.get("display_name")
+        if (isinstance(ident, bool) or not isinstance(ident, int) or ident < 0
+                or not isinstance(name, str) or not name.strip() or name != name.strip()
+                or not isinstance(display_name, str) or not display_name.strip()):
+            raise ValueError("classes.json must define non-negative integer IDs and trimmed, non-empty name/display_name values")
         if ident in expected or name in class_names:
             raise ValueError("classes.json must define unique integer IDs and names")
         expected[ident] = name
         class_names.add(name)
+    if set(expected) != set(range(len(expected))):
+        raise ValueError("classes.json class IDs must be contiguous and zero-based")
     if not isinstance(profiles, dict) or not profiles:
         raise ValueError("component profiles must contain a non-empty profiles object")
     for profile_name, profile in profiles.items():
