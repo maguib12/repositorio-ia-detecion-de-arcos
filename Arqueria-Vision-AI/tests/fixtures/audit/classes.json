@@ -1,0 +1,7 @@
+{
+  "schema_version": "1.0.0",
+  "task": "object_detection",
+  "classes": [
+    {"id": 0, "name": "bow", "display_name": "Arco"}
+  ]
+}
