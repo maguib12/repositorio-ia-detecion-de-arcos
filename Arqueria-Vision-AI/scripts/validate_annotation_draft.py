@@ -91,11 +91,12 @@ def validate_draft(annotation_path, image_root, classes_path=None, check_files=T
 
     for ident, ann in annotations.items():
         image_id, category_id = ann.get("image_id"), ann.get("category_id")
-        if image_id not in images:
-            errors.append(f"Annotation {ident}: unknown image_id {image_id}.")
+        if not isinstance(image_id, int) or isinstance(image_id, bool) or image_id not in images:
+            errors.append(f"Annotation {ident}: unknown or invalid image_id {image_id}.")
             continue
-        if category_id not in categories:
-            errors.append(f"Annotation {ident}: unknown category_id {category_id}.")
+        if (not isinstance(category_id, int) or isinstance(category_id, bool)
+                or category_id not in categories):
+            errors.append(f"Annotation {ident}: unknown or invalid category_id {category_id}.")
         bbox = ann.get("bbox")
         if not isinstance(bbox, list) or len(bbox) != 4 or not all(finite_number(v) for v in bbox):
             errors.append(f"Annotation {ident}: bbox must contain four finite numbers [x,y,width,height].")
