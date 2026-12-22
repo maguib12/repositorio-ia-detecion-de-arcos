@@ -1,5 +1,5 @@
 {
-  "contract_version": "1.0.0",
+  "contract_version": "1.1.0",
   "model_family": "RT-DETRv2",
   "task": "object_detection",
   "input": {
@@ -10,7 +10,23 @@
     "width": 640,
     "height": 640,
     "dtype": "float32",
-    "normalization": "Must match the selected upstream checkpoint/config exactly; document mean/std and resize/letterbox policy before export."
+    "normalization": "Convert RGB image to float32 and divide pixel values by 255.0, producing [0,1]. No mean/std normalization is applied in the inspected RT-DETRv2-S inference example.",
+    "resize_policy": "Direct resize to 640x640 (height,width); aspect ratio is not preserved in the inspected ONNX Runtime example.",
+    "additional_inputs": [
+      {
+        "tensor_name": "orig_target_sizes",
+        "shape": [
+          "N",
+          2
+        ],
+        "dtype": "int64",
+        "value_order": [
+          "width",
+          "height"
+        ],
+        "purpose": "Original image dimensions used by the RT-DETRv2 postprocessor to scale normalized boxes to original-image pixels."
+      }
+    ]
   },
   "outputs": {
     "expected_semantics": [
@@ -18,7 +34,15 @@
       "boxes_xyxy",
       "confidence_scores"
     ],
-    "coordinate_space": "Original image pixel coordinates after postprocessing; verify exact upstream exporter behavior."
+    "coordinate_space": "Original image pixel coordinates after postprocessing",
+    "tensor_names": [
+      "labels",
+      "boxes",
+      "scores"
+    ],
+    "box_format": "xyxy",
+    "box_units": "pixels in the original image coordinate system",
+    "selection": "Top 300 query-class scores in the inspected focal-loss postprocessor; confidence filtering is applied by the consumer."
   },
   "runtime": {
     "target": "onnxruntime-web",
@@ -26,7 +50,7 @@
       "wasm",
       "webgpu"
     ],
-    "note": "Provider availability depends on browser/device. WASM is the compatibility baseline."
+    "note": "The upstream export graph includes the model postprocessor. ONNX Runtime Web WASM and WebGPU compatibility is not yet verified."
   },
   "validation": {
     "onnx_checker_required": true,
@@ -34,5 +58,21 @@
     "fixed_test_images_required": true,
     "record_max_abs_error": true,
     "record_detection_agreement": true
+  },
+  "upstream_reference": {
+    "repository": "https://github.com/supervisely-ecosystem/RT-DETRv2",
+    "commit": "0750513d095c7bf31c80f7f06cf705a0d463c7b7",
+    "config": "rtdetrv2_pytorch/configs/rtdetrv2/rtdetrv2_r18vd_120e_coco.yml",
+    "config_sha": "0a4557bcf4bb1b982ebc4f0140529214b2a6ac69",
+    "postprocessor": "rtdetrv2_pytorch/src/zoo/rtdetr/rtdetr_postprocessor.py",
+    "postprocessor_sha": "dcac0df20848d21ddeb38133af05db7d052ec0e8",
+    "onnx_exporter": "rtdetrv2_pytorch/tools/export_onnx.py",
+    "onnx_exporter_sha": "13a683e0d9eae5d2781e9aa54bec742319974296",
+    "onnxruntime_example": "rtdetrv2_pytorch/references/deploy/rtdetrv2_onnxruntime.py",
+    "onnxruntime_example_sha": "0f94dd2964c177ab272272752d7b9d67476372cc",
+    "transforms": "rtdetrv2_pytorch/src/data/transforms/_transforms.py",
+    "transforms_sha": "d42fbd7e7bf0614e59bbbf2d03d5f45fcc92aa7b",
+    "box_revert": "rtdetrv2_pytorch/src/nn/postprocessor/box_revert.py",
+    "box_revert_sha": "0f1a14f0309b978cebc8a56a9a506898476daf43"
   }
 }
