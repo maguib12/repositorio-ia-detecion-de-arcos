@@ -11,12 +11,47 @@ def validate_checklist(checklist_path, coco_path, profiles_path, classes_path, e
     checklist_path, coco_path, profiles_path, classes_path = map(Path, (checklist_path, coco_path, profiles_path, classes_path))
     profiles = json.loads(profiles_path.read_text(encoding="utf-8"))["profiles"]
     classes_data = json.loads(classes_path.read_text(encoding="utf-8"))
-    classes = {item["name"]: item["id"] for item in classes_data["classes"]}
+    class_rows = classes_data.get("classes")
+    if not isinstance(class_rows, list) or not class_rows:
+        raise ValueError("classes.json must contain a non-empty classes list")
+    classes, class_ids = {}, set()
+    for item in class_rows:
+        if not isinstance(item, dict):
+            raise ValueError("class entries must be objects")
+        name, ident = item.get("name"), item.get("id")
+        if (not isinstance(name, str) or not name or name != name.strip()
+                or isinstance(ident, bool) or not isinstance(ident, int) or ident < 0
+                or name in classes or ident in class_ids):
+            raise ValueError("classes.json requires unique trimmed names and unique non-negative integer IDs")
+        classes[name] = ident
+        class_ids.add(ident)
+    if class_ids != set(range(len(class_ids))):
+        raise ValueError("classes.json class IDs must be contiguous and zero-based")
     coco = json.loads(coco_path.read_text(encoding="utf-8"))
-    image_ids = {image.get("frame_id"): image.get("id") for image in coco.get("images", [])}
-    if None in image_ids or len(image_ids) != len(coco.get("images", [])):
+    coco_images, coco_annotations = coco.get("images"), coco.get("annotations")
+    if not isinstance(coco_images, list) or not isinstance(coco_annotations, list):
+        raise ValueError("COCO images and annotations must be lists")
+    image_ids = {image.get("frame_id"): image.get("id") for image in coco_images if isinstance(image, dict)}
+    if len(image_ids) != len(coco_images) or any(not isinstance(frame, str) or not frame.strip() for frame in image_ids):
         raise ValueError("COCO images must have unique, non-empty frame_id values")
-    counts = Counter((ann.get("image_id"), ann.get("category_id")) for ann in coco.get("annotations", []))
+    valid_image_ids = set()
+    for image in coco_images:
+        ident = image.get("id")
+        if isinstance(ident, bool) or not isinstance(ident, int) or ident in valid_image_ids:
+            raise ValueError("COCO image IDs must be unique integers (booleans are invalid)")
+        valid_image_ids.add(ident)
+    counts = Counter()
+    annotation_ids = set()
+    for ann in coco_annotations:
+        if not isinstance(ann, dict):
+            raise ValueError("COCO annotations must contain objects")
+        ident, image_id, category_id = ann.get("id"), ann.get("image_id"), ann.get("category_id")
+        if (isinstance(ident, bool) or not isinstance(ident, int) or ident in annotation_ids
+                or isinstance(image_id, bool) or not isinstance(image_id, int) or image_id not in valid_image_ids
+                or isinstance(category_id, bool) or not isinstance(category_id, int) or category_id not in set(classes.values())):
+            raise ValueError("COCO annotation IDs and image/category references must be valid unique integers")
+        annotation_ids.add(ident)
+        counts[(image_id, category_id)] += 1
     issues, seen = [], set()
     rows = []
     with checklist_path.open(newline="", encoding="utf-8-sig") as stream:
