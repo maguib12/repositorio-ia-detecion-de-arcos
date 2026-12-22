@@ -28,3 +28,9 @@ python scripts/validate_manifest.py --manifest RUTA/manifest.csv --root RUTA/DAT
 La opción `--check-files` comprueba que las rutas relativas existan. No verifica aún que las anotaciones COCO contengan la categoría o el objeto esperado; esa comprobación se añadirá al integrador COCO-manifiesto.
 
 No almacenar videos privados, rostros, nombres ni otros datos personales en GitHub. Mantener el dataset real en almacenamiento privado con acceso autorizado.
+
+## Filas de cuarentena y hashes de fotograma
+
+Las filas con `split=quarantine` pueden dejar vacíos `annotation_file` y `annotation_image_id` mientras esperan anotación. Siguen requiriendo identificadores, rutas, estado y hash del video de origen. El importador añade además `frame_sha256` (opcional en el esquema para mantener compatibilidad con manifiestos anteriores) para deduplicación exacta del JPEG exportado.
+
+Una fila en cuarentena nunca debe convertirse automáticamente en train/val/test. Primero debe anotarse, vincularse a COCO, revisarse y asignarse el video/sesión completo a una partición.
