@@ -39,10 +39,10 @@ def validate_package(path):
     expected = CLASSES.get(bow, [])
     if data.get("classes") != expected:
         errors.append("Package classes do not exactly match the Next v2 taxonomy for this modality.")
-    if data.get("partition") not in {"train", "validation", "test"}:
-        errors.append("Invalid legacy partition value.")
-    if data.get("splitUnit") != "athlete":
-        errors.append("Unexpected splitUnit; expected athlete.")
+    if data.get("partition") != "quarantine":
+        errors.append("Next v2 packages must remain in quarantine; training splits are assigned by the external pipeline.")
+    if data.get("splitUnit") != "external-video-session":
+        errors.append("Unexpected splitUnit; expected external-video-session.")
     annotations, assets = data.get("annotations"), data.get("assets")
     if not isinstance(annotations, list):
         errors.append("annotations must be a list.")
