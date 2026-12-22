@@ -102,3 +102,19 @@ python scripts/audit_split_duplicates.py \
 ```
 
 El informe separa coincidencias SHA-256 exactas de candidatos perceptuales dHash. Solo compara pares que pertenecen a particiones distintas; los registros `quarantine` quedan fuera. Un candidato perceptual requiere revisión manual y no provoca eliminación ni reasignación automática. Ejecutar además `check_split_leakage.py` para verificar que un mismo vídeo o sesión no esté distribuido entre particiones.
+
+### Cobertura completa de perfil por fotograma
+
+El validador de checklist puede detectar también fotogramas/perfiles que no tienen ninguna fila en el CSV, siempre que se proporcione un inventario externo de pares esperados:
+
+```bash
+python scripts/validate_frame_checklist.py \
+  --checklist datasets/component-checklist.csv \
+  --coco datasets/annotations/train.json \
+  --profiles configs/archery-component-profiles.json \
+  --classes configs/classes.json \
+  --expected-frame-profiles datasets/expected-frame-profiles.csv \
+  --output reports/checklist-validation.json
+```
+
+El archivo `expected-frame-profiles.csv` debe contener las columnas `frame_id,profile` y una fila por cada fotograma/perfil que deba revisarse. Así se detectan tanto pares completamente ausentes como pares inesperados. Sin ese inventario externo, el validador solo puede exigir componentes faltantes dentro de pares frame/perfil que ya aparecen al menos una vez en el checklist.
