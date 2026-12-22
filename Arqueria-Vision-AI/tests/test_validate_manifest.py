@@ -12,7 +12,7 @@ class ManifestTests(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.csv_path = self.root / "manifest.csv"
         self.row = {
-            "frame_id": "f001", "source_video_id": "vid-a", "session_id": "sess-a",
+            "frame_id": "f001", "source_video_id": "sha256:" + "a" * 64, "session_id": "sess-a",
             "archer_id": "archer-01", "frame_index": "10", "timestamp_ms": "333",
             "image_path": "images/f001.jpg", "split": "train",
             "annotation_file": "annotations/train.json", "annotation_image_id": "1",
@@ -51,6 +51,12 @@ class ManifestTests(unittest.TestCase):
         self.write([dict(self.row, image_path="../secret.jpg")])
         self.assertTrue(any("escapes dataset root" in e for e in validate_manifest(self.csv_path, self.root)))
 
+    def test_rejects_video_id_that_does_not_match_source_hash(self):
+        row = dict(self.row, source_video_id="sha256:" + "b" * 64)
+        self.write([row])
+        self.assertTrue(any("source_video_id" in e and "must equal" in e
+                            for e in validate_manifest(self.csv_path, self.root)))
+
     def test_rejects_invalid_digest(self):
         self.write([dict(self.row, source_sha256="not-a-hash")])
         self.assertTrue(any("64-character SHA-256" in e for e in validate_manifest(self.csv_path, self.root)))
@@ -72,12 +78,12 @@ class ManifestTests(unittest.TestCase):
         self.assertTrue(any("frame_sha256" in e for e in validate_manifest(self.csv_path, self.root)))
 
     def test_detects_same_source_hash_with_different_video_ids(self):
-        second = dict(self.row, frame_id="f002", source_video_id="vid-b", image_path="images/f002.jpg")
+        second = dict(self.row, frame_id="f002", source_video_id="sha256:" + "b" * 64, source_sha256="b" * 64, image_path="images/f002.jpg")
         self.write([self.row, second])
         self.assertTrue(any("Duplicate source video" in e for e in validate_manifest(self.csv_path, self.root)))
 
     def test_detects_video_id_with_multiple_source_hashes(self):
-        second = dict(self.row, frame_id="f002", frame_index="11", source_sha256="b" * 64,
+        second = dict(self.row, frame_id="f002", frame_index="11", source_sha256="b" * 64, source_video_id="sha256:" + "b" * 64,
                       image_path="images/f002.jpg")
         self.write([self.row, second])
         self.assertTrue(any("maps to multiple source_sha256" in e for e in validate_manifest(self.csv_path, self.root)))
