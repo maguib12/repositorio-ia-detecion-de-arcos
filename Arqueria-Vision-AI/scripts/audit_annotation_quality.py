@@ -87,7 +87,7 @@ def main():
     try:
         report = audit_annotations(args.annotations, args.min_area_fraction, args.overlap_iou)
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     except (OSError, UnicodeError, json.JSONDecodeError, TypeError, ValueError) as exc:
         parser.error(str(exc))
     print(f"images={report['image_count']} annotations={report['annotation_count']} warnings={len(report['warnings'])}")
