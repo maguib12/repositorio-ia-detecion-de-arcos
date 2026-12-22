@@ -154,10 +154,14 @@ def validate_package(path):
         errors.append(f"Package declares {len(missing)} missing image asset(s).")
     if not annotations:
         errors.append("Package contains no approved annotations.")
-    if data.get("manifest", {}).get("assetCount") != len(asset_by_id):
-        warnings.append("manifest.assetCount does not match unique assets.")
-    if data.get("manifest", {}).get("annotationCount") != len(annotations):
-        warnings.append("manifest.annotationCount does not match annotations.")
+    manifest = data.get("manifest")
+    if not isinstance(manifest, dict):
+        warnings.append("manifest is missing or is not an object.")
+    else:
+        if manifest.get("assetCount") != len(asset_by_id):
+            warnings.append("manifest.assetCount does not match unique assets.")
+        if manifest.get("annotationCount") != len(annotations):
+            warnings.append("manifest.annotationCount does not match annotations.")
     warnings.extend([
         "This package has no verified source-video SHA-256 or source-video identity.",
         "Legacy partition is not accepted as the final training split; reassign by source/session.",
