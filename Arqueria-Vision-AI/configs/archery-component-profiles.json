@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Plantillas iniciales por tipo de arco; revisar con un especialista antes de usarlas en datos reales.",
+  "profiles": {
+    "recurve": {
+      "label": "Arco recurvo",
+      "components": [
+        {"class_name":"bow","required":"visible_or_explain"},
+        {"class_name":"upper_limb","required":"visible_or_explain"},
+        {"class_name":"lower_limb","required":"visible_or_explain"},
+        {"class_name":"string","required":"visible_or_explain"},
+        {"class_name":"riser","required":"visible_or_explain"},
+        {"class_name":"sight","required":"optional"},
+        {"class_name":"arrow","required":"optional"},
+        {"class_name":"rest","required":"optional"},
+        {"class_name":"stabilizer","required":"optional"},
+        {"class_name":"clicker","required":"optional"},
+        {"class_name":"plunger","required":"optional"},
+        {"class_name":"cable","required":"not_applicable"},
+        {"class_name":"peep_sight","required":"not_applicable"},
+        {"class_name":"d_loop","required":"not_applicable"}
+      ]
+    },
+    "compound": {
+      "label": "Arco compuesto",
+      "components": [
+        {"class_name":"bow","required":"visible_or_explain"},
+        {"class_name":"upper_limb","required":"visible_or_explain"},
+        {"class_name":"lower_limb","required":"visible_or_explain"},
+        {"class_name":"string","required":"visible_or_explain"},
+        {"class_name":"cable","required":"visible_or_explain"},
+        {"class_name":"riser","required":"visible_or_explain"},
+        {"class_name":"sight","required":"optional"},
+        {"class_name":"arrow","required":"optional"},
+        {"class_name":"rest","required":"optional"},
+        {"class_name":"stabilizer","required":"optional"},
+        {"class_name":"peep_sight","required":"optional"},
+        {"class_name":"d_loop","required":"optional"},
+        {"class_name":"clicker","required":"not_applicable"},
+        {"class_name":"plunger","required":"not_applicable"}
+      ]
+    }
+  },
+  "statuses": ["visible", "occluded", "out_of_frame", "not_applicable"],
+  "note": "Las plantillas son orientativas: accesorios y configuraciones varían. visible exige anotación; los otros estados requieren motivo y no pueden tener cajas para esa clase."
+}
