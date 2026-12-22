@@ -16,8 +16,11 @@ except ImportError:  # Direct execution as a script
 
 
 def audit_split_duplicates(manifest_path, dataset_root, distance_threshold=4):
+    if not isinstance(distance_threshold, int) or not 0 <= distance_threshold <= 64:
+        raise ValueError("distance_threshold must be an integer between 0 and 64")
     root = Path(dataset_root).resolve()
     rows = []
+    seen_frame_ids = set()
     required = {"frame_id", "image_path", "split"}
     with Path(manifest_path).open(newline="", encoding="utf-8-sig") as handle:
         reader = csv.DictReader(handle)
@@ -27,8 +30,15 @@ def audit_split_duplicates(manifest_path, dataset_root, distance_threshold=4):
             split = (row.get("split") or "").strip().lower()
             if split not in {"train", "val", "test"}:
                 continue
-            raw_path = Path((row.get("image_path") or "").strip())
-            if not str(raw_path) or raw_path.is_absolute():
+            frame_id = (row.get("frame_id") or "").strip()
+            raw_image_path = (row.get("image_path") or "").strip()
+            if not frame_id or frame_id in seen_frame_ids:
+                raise ValueError(f"CSV line {line}: frame_id must be non-empty and unique")
+            seen_frame_ids.add(frame_id)
+            if not raw_image_path:
+                raise ValueError(f"CSV line {line}: image_path must not be empty")
+            raw_path = Path(raw_image_path)
+            if raw_path.is_absolute():
                 raise ValueError(f"CSV line {line}: image_path must be a relative path")
             path = (root / raw_path).resolve()
             if root not in path.parents or not path.is_file():
@@ -38,7 +48,7 @@ def audit_split_duplicates(manifest_path, dataset_root, distance_threshold=4):
                 raise ValueError(f"CSV line {line}: image cannot be decoded")
             rows.append({
                 "line": line,
-                "frame_id": (row.get("frame_id") or "").strip(),
+                "frame_id": frame_id,
                 "image_path": str(raw_path),
                 "split": split,
                 "source_video_id": (row.get("source_video_id") or "").strip(),
