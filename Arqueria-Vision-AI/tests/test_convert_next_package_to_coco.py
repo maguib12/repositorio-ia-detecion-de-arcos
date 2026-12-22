@@ -18,8 +18,8 @@ class NextPackageConversionTests(unittest.TestCase):
                 "format": "arqueria-vision-equipment-annotations",
                 "formatVersion": 2,
                 "bow": "recurvo",
-                "partition": "train",
-                "splitUnit": "athlete",
+                "partition": "quarantine",
+                "splitUnit": "external-video-session",
                 "classes": ["string", "upperLimb", "lowerLimb", "riser", "grip", "arrow",
                             "arrowRest", "nockingPoint", "stabilizer", "longStabilizer",
                             "sideStabilizer", "sight", "clicker", "plunger", "fingerTab", "stringServing"],
@@ -68,8 +68,8 @@ class NextPackageConversionTests(unittest.TestCase):
             source, output = root / "package.json", root / "draft.zip"
             package = {
                 "format": "arqueria-vision-equipment-annotations",
-                "formatVersion": 2, "bow": "recurvo", "partition": "train",
-                "splitUnit": "athlete",
+                "formatVersion": 2, "bow": "recurvo", "partition": "quarantine",
+                "splitUnit": "external-video-session",
                 "classes": ["string", "upperLimb", "lowerLimb", "riser", "grip", "arrow",
                             "arrowRest", "nockingPoint", "stabilizer", "longStabilizer",
                             "sideStabilizer", "sight", "clicker", "plunger", "fingerTab", "stringServing"],
