@@ -14,6 +14,7 @@ class FreezeTrainingSnapshotTests(unittest.TestCase):
         (self.root / "images").mkdir()
         (self.root / "annotations").mkdir()
         (self.root / "images" / "frame.jpg").write_bytes(b"synthetic-image")
+        (self.root / "images" / "frame-val.jpg").write_bytes(b"synthetic-val-image")
         self.classes = self.root / "classes.json"
         self.classes.write_text('{"classes":[{"id":0,"name":"bow"}]}', encoding="utf-8")
         self.profiles = self.root / "profiles.json"
@@ -27,14 +28,14 @@ class FreezeTrainingSnapshotTests(unittest.TestCase):
             "categories": [{"id": 0, "name": "bow"}]}), encoding="utf-8")
         self.val = self.root / "annotations" / "val.json"
         self.val.write_text(json.dumps({
-            "images": [{"id": 2, "file_name": "../images/frame.jpg"}],
+            "images": [{"id": 2, "file_name": "../images/frame-val.jpg"}],
             "annotations": [{"id": 2, "image_id": 2, "category_id": 0}],
             "categories": [{"id": 0, "name": "bow"}]}), encoding="utf-8")
         self.manifest = self.root / "manifest.csv"
         self.write_manifest([
             ["frame-a", "video-a", "session-a", "archer-a", "images/frame.jpg",
              "train", "annotations/train.json", "1", "approved", "a" * 64],
-            ["frame-b", "video-b", "session-b", "archer-b", "images/frame.jpg",
+            ["frame-b", "video-b", "session-b", "archer-b", "images/frame-val.jpg",
              "val", "annotations/val.json", "2", "approved", "b" * 64],
         ])
 
