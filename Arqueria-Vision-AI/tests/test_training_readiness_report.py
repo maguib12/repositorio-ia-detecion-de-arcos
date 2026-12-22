@@ -126,6 +126,38 @@ class TrainingReadinessReportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "integer IDs"):
             self.run_report()
 
+    def test_boolean_annotation_category_id_blocks(self):
+        data = json.loads(self.train.read_text(encoding="utf-8"))
+        data["annotations"][0]["category_id"] = True
+        self.train.write_text(json.dumps(data), encoding="utf-8")
+        report = self.run_report()
+        self.assertFalse(report["ready"])
+        self.assertIn("invalid_annotation_reference", {i["code"] for i in report["issues"]})
+
+    def test_boolean_annotation_image_id_blocks(self):
+        data = json.loads(self.val.read_text(encoding="utf-8"))
+        data["annotations"][0]["image_id"] = True
+        self.val.write_text(json.dumps(data), encoding="utf-8")
+        report = self.run_report()
+        self.assertFalse(report["ready"])
+        self.assertIn("invalid_annotation_reference", {i["code"] for i in report["issues"]})
+
+    def test_duplicate_annotation_ids_block(self):
+        data = json.loads(self.train.read_text(encoding="utf-8"))
+        data["annotations"][1]["id"] = data["annotations"][0]["id"]
+        self.train.write_text(json.dumps(data), encoding="utf-8")
+        report = self.run_report()
+        self.assertFalse(report["ready"])
+        self.assertIn("duplicate_or_invalid_annotation_ids", {i["code"] for i in report["issues"]})
+
+    def test_boolean_image_id_blocks(self):
+        data = json.loads(self.val.read_text(encoding="utf-8"))
+        data["images"][0]["id"] = True
+        self.val.write_text(json.dumps(data), encoding="utf-8")
+        report = self.run_report()
+        self.assertFalse(report["ready"])
+        self.assertIn("duplicate_or_invalid_image_ids", {i["code"] for i in report["issues"]})
+
 
 if __name__ == "__main__":
     unittest.main()

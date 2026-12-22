@@ -90,13 +90,21 @@ def build_report(classes_path, profiles_path, split_coco, warn_below=5,
         if invalid_categories or cat_map != expected:
             issues.append({"level": "BLOCKER", "code": "category_contract_mismatch",
                            "message": f"{split}: COCO categories contain invalid/duplicate entries or differ from classes.json"})
-        image_ids = {im.get("id") for im in images if isinstance(im, dict)}
-        if len(image_ids) != len(images):
+        image_ids = set()
+        invalid_image_ids = False
+        for image in images:
+            ident = image.get("id") if isinstance(image, dict) else None
+            if isinstance(ident, bool) or not isinstance(ident, int) or ident in image_ids:
+                invalid_image_ids = True
+            else:
+                image_ids.add(ident)
+        if invalid_image_ids or len(image_ids) != len(images):
             issues.append({"level": "BLOCKER", "code": "duplicate_or_invalid_image_ids",
-                           "message": f"{split}: duplicate or invalid image IDs"})
+                           "message": f"{split}: image IDs must be unique integers (booleans are invalid)"})
         total_images += len(images)
         total_annotations += len(annotations)
         counts = Counter()
+        annotation_ids = set()
         for image in images:
             if not isinstance(image, dict):
                 continue
@@ -109,10 +117,25 @@ def build_report(classes_path, profiles_path, split_coco, warn_below=5,
             if not isinstance(ann, dict):
                 issues.append({"level": "BLOCKER", "code": "invalid_annotation", "message": f"{split}: annotation is not an object"})
                 continue
-            name = cat_map.get(ann.get("category_id"))
-            if name not in expected.values() or ann.get("image_id") not in image_ids:
+            annotation_id = ann.get("id")
+            category_id = ann.get("category_id")
+            image_id = ann.get("image_id")
+            if (isinstance(annotation_id, bool) or not isinstance(annotation_id, int)
+                    or annotation_id in annotation_ids):
+                issues.append({"level": "BLOCKER", "code": "duplicate_or_invalid_annotation_ids",
+                               "message": f"{split}: annotation IDs must be unique integers; invalid/duplicate ID {annotation_id}"})
+            else:
+                annotation_ids.add(annotation_id)
+            if (isinstance(category_id, bool) or not isinstance(category_id, int)
+                    or isinstance(image_id, bool) or not isinstance(image_id, int)
+                    or category_id not in cat_map or image_id not in image_ids):
                 issues.append({"level": "BLOCKER", "code": "invalid_annotation_reference",
-                               "message": f"{split}: annotation {ann.get('id')} has unknown category or image"})
+                               "message": f"{split}: annotation {annotation_id} has invalid category/image reference"})
+                continue
+            name = cat_map[category_id]
+            if name not in expected.values():
+                issues.append({"level": "BLOCKER", "code": "invalid_annotation_reference",
+                               "message": f"{split}: annotation {annotation_id} has unknown category"})
                 continue
             counts[name] += 1
             images_by_class[name].add((split, ann.get("image_id")))
