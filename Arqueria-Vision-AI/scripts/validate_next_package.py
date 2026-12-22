@@ -198,6 +198,8 @@ def validate_package(path):
     ])
     return {"ready_for_conversion": not errors, "modality": bow,
             "annotation_count": len(annotations), "asset_count": len(asset_by_id),
+            "source_video_count": len(source_by_sequence),
+            "missing_source_video_count": missing_source_count,
             "errors": errors, "warnings": warnings}
 
 
