@@ -153,3 +153,14 @@ python scripts/freeze_training_snapshot.py \
 ```
 
 El gate exige filas aprobadas, rutas existentes y seguras, correspondencia manifiesto–COCO, cobertura completa de imágenes COCO y separación por vídeo/sesión. Calcula SHA-256 de cada imagen, de los COCO, del manifiesto y de las configuraciones. No copia vídeos ni imágenes y no sustituye la inspección visual de las anotaciones. Ejecutarlo antes de cada entrenamiento y conservar el JSON junto al registro de configuración y métricas.
+
+## Contrato de taxonomía y perfiles
+
+El informe de preparación también valida la coherencia entre `configs/classes.json`, `configs/archery-component-profiles.json` y las categorías de cada partición COCO:
+
+- Los IDs de clase deben ser enteros (no booleanos), únicos; los nombres deben ser no vacíos y únicos.
+- Cada perfil debe declarar componentes válidos, sin clases desconocidas ni repetidas, y con requisito `visible_or_explain`, `optional` o `not_applicable`.
+- Cada COCO debe tener exactamente las categorías configuradas, sin IDs ni nombres duplicados y sin categorías mal formadas.
+- No se remapean IDs por posición ni se corrigen automáticamente nombres: cualquier diferencia bloquea el informe para evitar entrenar con etiquetas ambiguas.
+
+Esta validación comprueba la consistencia estructural del contrato; no demuestra que la taxonomía sea biomecánicamente completa ni que las anotaciones reales sean correctas. La taxonomía inicial sigue pendiente de aprobación experta y conciliación con los datos reales.
