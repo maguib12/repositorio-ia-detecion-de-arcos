@@ -44,7 +44,7 @@ class AnnotationDraftValidationTests(unittest.TestCase):
     def test_rejects_unknown_category(self):
         self.data["annotations"][0]["category_id"] = 42
         self.write()
-        self.assertTrue(any("unknown category_id" in e for e in validate_draft(self.annotation, self.root)))
+        self.assertTrue(any("category_id" in e and "unknown or invalid" in e for e in validate_draft(self.annotation, self.root)))
 
     def test_rejects_taxonomy_mismatch(self):
         self.data["categories"][0]["name"] = "unknown"
