@@ -134,7 +134,7 @@ python scripts/dataset_quality_summary.py \
   --json-out reports/dataset-quality-summary.json
 ```
 
-Los informes son opcionales para permitir ejecuciones parciales, pero un control omitido se marca como no verificado cuando corresponde. Una discrepancia manifiesto–COCO, duplicados exactos entre particiones o errores del checklist bloquean el estado consolidado. Los candidatos perceptuales, avisos geométricos y señales de desenfoque/exposición quedan como advertencias para revisión. El estado READY no certifica la corrección visual de las cajas ni sustituye la revisión experta.
+Los informes son opcionales para permitir ejecuciones parciales, pero un control omitido se marca como no verificado cuando corresponde. Una discrepancia manifiesto–COCO, fuga de vídeo/sesión, duplicados exactos entre particiones o errores del checklist bloquean el estado consolidado. Los candidatos perceptuales, avisos geométricos y señales de desenfoque/exposición quedan como advertencias para revisión. El estado READY no certifica la corrección visual de las cajas ni sustituye la revisión experta.
 
 ## Congelar snapshot reproducible antes de entrenar
 
