@@ -13,7 +13,7 @@ class NextPackageValidationTests(unittest.TestCase):
         self.path = Path(self.tmp.name) / "package.json"
         self.data = {
             "format": "arqueria-vision-equipment-annotations", "formatVersion": 2,
-            "bow": "recurvo", "partition": "train", "splitUnit": "athlete",
+            "bow": "recurvo", "partition": "quarantine", "splitUnit": "external-video-session",
             "classes": ["string", "upperLimb", "lowerLimb", "riser", "grip", "arrow",
                         "arrowRest", "nockingPoint", "stabilizer", "longStabilizer",
                         "sideStabilizer", "sight", "clicker", "plunger", "fingerTab", "stringServing"],
