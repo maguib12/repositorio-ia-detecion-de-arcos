@@ -15,7 +15,7 @@ class TrainingReadinessReportTests(unittest.TestCase):
             {"id": 0, "name": "bow"}, {"id": 1, "name": "string"}]}), encoding="utf-8")
         self.profiles = self.root / "profiles.json"
         self.profiles.write_text(json.dumps({"profiles": {"recurve": {"components": [
-            {"class_name": "bow"}, {"class_name": "string"}]}}}), encoding="utf-8")
+            {"class_name": "bow", "required": "visible_or_explain"}, {"class_name": "string", "required": "visible_or_explain"}]}}}), encoding="utf-8")
         self.train = self.root / "train.json"
         self.val = self.root / "val.json"
         self.write_split(self.train, 1, "f-train", "video-train")
