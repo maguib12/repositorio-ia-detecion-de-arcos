@@ -84,35 +84,41 @@ canvas{display:block;max-width:100%;height:auto;cursor:crosshair;background:#222
 button,select{font:inherit;padding:8px 11px}.muted{color:#555;font-size:13px}.box{color:#1769aa}
 </style></head><body><header><b>Anotador visual COCO</b> · <span id="progress"></span>
 <button id="export">Exportar COCO JSON</button></header><main><section class="panel">
-<p>Selecciona una clase y arrastra sobre la imagen para dibujar una caja. Las coordenadas exportadas corresponden a la imagen original. Usa “Deshacer caja” para retirar la última caja de este fotograma.</p>
-<div class="toolbar"><label>Clase <select id="category"></select></label><button id="undo">Deshacer caja</button><button id="prev">Anterior</button><button id="next">Siguiente</button></div>
+<p>Dibuja cajas arrastrando sobre la imagen. Haz clic en una caja para seleccionarla; arrástrala para moverla o arrastra su esquina inferior derecha para redimensionarla. Puedes cambiar su clase o eliminarla. Los cambios se guardan automáticamente en este navegador.</p>
+<div class="toolbar"><label>Clase <select id="category"></select></label><button id="undo">Deshacer última</button><button id="delete">Eliminar seleccionada</button><button id="prev">Anterior</button><button id="next">Siguiente</button></div>
 <h3 id="frameTitle"></h3><canvas id="canvas"></canvas><p class="muted" id="frameMeta"></p>
-<div id="annotationList" class="muted"></div></section></main>
+<div id="annotationList" class="muted"></div><p id="saveStatus" class="muted">Borrador local</p></section></main>
 <script>
 const DATA = PAYLOAD;
 const frames=DATA.frames, classes=DATA.classes;
 const category=document.getElementById('category'), canvas=document.getElementById('canvas'), ctx=canvas.getContext('2d');
 for(const c of classes){const o=document.createElement('option');o.value=c.id;o.textContent=c.display_name+' ('+c.name+')';category.append(o);}
-let index=0, annotations=[], start=null, draft=null, image=null, nextId=1;
+let index=0, annotations=[], start=null, draft=null, image=null, nextId=1, selectedId=null, gesture=null;
+const storageKey='archery-annotator-v2:'+frames.map(f=>f.frame_id).join('|');
+try{const saved=JSON.parse(localStorage.getItem(storageKey)||'null');if(saved&&Array.isArray(saved.annotations)){annotations=saved.annotations;nextId=Math.max(0,...annotations.map(a=>a.id))+1;}}catch(e){}
+function persist(){try{localStorage.setItem(storageKey,JSON.stringify({annotations,nextId}));}catch(e){document.getElementById('saveStatus').textContent='No se pudo guardar automáticamente';}document.getElementById('saveStatus').textContent='Borrador guardado en este navegador';}
+function selected(){return annotations.find(a=>a.id===selectedId)||null;}
 function current(){return frames[index];}
 function render(){const f=current();document.getElementById('progress').textContent=(index+1)+' / '+frames.length+' fotogramas';document.getElementById('frameTitle').textContent=f.file_name;
 document.getElementById('frameMeta').textContent='ID: '+f.frame_id+' · Video: '+f.source_video_id+' · Sesión: '+f.session_id+' · Tiempo: '+f.timestamp_ms+' ms';
 image=new Image();image.onload=()=>{canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;paint();};image.onerror=()=>alert('No se pudo cargar '+f.file_name);image.src=f.src;}
 function paint(){if(!image)return;ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0);
-for(const a of annotations.filter(x=>x.image_id===index+1)){ctx.strokeStyle='#00d084';ctx.lineWidth=Math.max(2,canvas.width/500);ctx.strokeRect(a.bbox[0],a.bbox[1],a.bbox[2],a.bbox[3]);ctx.fillStyle='#00d084';ctx.font=Math.max(14,canvas.width/70)+'px sans-serif';ctx.fillText(classes.find(c=>c.id===a.category_id).display_name,a.bbox[0]+3,Math.max(16,a.bbox[1]-5));}
-if(draft){ctx.strokeStyle='#ffb020';ctx.lineWidth=Math.max(2,canvas.width/500);ctx.setLineDash([8,5]);ctx.strokeRect(draft[0],draft[1],draft[2],draft[3]);ctx.setLineDash([]);}
-list();}
-function list(){const items=annotations.filter(x=>x.image_id===index+1);document.getElementById('annotationList').textContent=items.length+' cajas en este fotograma: '+items.map(a=>'#'+a.id+' '+classes.find(c=>c.id===a.category_id).display_name).join(' · ');}
+for(const a of annotations.filter(x=>x.image_id===index+1)){const chosen=a.id===selectedId;ctx.strokeStyle=chosen?'#ff9f1c':'#00d084';ctx.lineWidth=Math.max(2,canvas.width/500);ctx.strokeRect(...a.bbox);ctx.fillStyle=chosen?'#ff9f1c':'#00d084';ctx.font=Math.max(14,canvas.width/70)+'px sans-serif';ctx.fillText(classes.find(c=>c.id===a.category_id).display_name,a.bbox[0]+3,Math.max(16,a.bbox[1]-5));if(chosen){const x=a.bbox[0]+a.bbox[2],y=a.bbox[1]+a.bbox[3],r=Math.max(6,canvas.width/180);ctx.fillRect(x-r,y-r,r*2,r*2);}}
+if(draft){ctx.strokeStyle='#ffb020';ctx.lineWidth=Math.max(2,canvas.width/500);ctx.setLineDash([8,5]);ctx.strokeRect(...draft);ctx.setLineDash([]);}list();}
+function list(){const items=annotations.filter(x=>x.image_id===index+1);document.getElementById('annotationList').textContent=items.length+' cajas: '+items.map(a=>'#'+a.id+' '+classes.find(c=>c.id===a.category_id).display_name+(a.id===selectedId?' [seleccionada]':'')).join(' · ');}
 function point(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*canvas.width/r.width,(e.clientY-r.top)*canvas.height/r.height];}
-canvas.addEventListener('pointerdown',e=>{if(!image)return;start=point(e);canvas.setPointerCapture(e.pointerId);});
-canvas.addEventListener('pointermove',e=>{if(!start)return;const p=point(e);draft=[Math.min(start[0],p[0]),Math.min(start[1],p[1]),Math.abs(p[0]-start[0]),Math.abs(p[1]-start[1])];paint();});
-canvas.addEventListener('pointerup',()=>{if(!start||!draft)return;if(draft[2]>=2&&draft[3]>=2){annotations.push({id:nextId++,image_id:index+1,category_id:Number(category.value),bbox:draft.map(v=>Math.round(v*100)/100),area:Math.round(draft[2]*draft[3]*100)/100,iscrowd:0});}start=null;draft=null;paint();});
-document.getElementById('undo').onclick=()=>{const i=annotations.map(a=>a.image_id).lastIndexOf(index+1);if(i>=0)annotations.splice(i,1);paint();};
-document.getElementById('prev').onclick=()=>{if(index>0){index--;render();}};
-document.getElementById('next').onclick=()=>{if(index<frames.length-1){index++;render();}};
-document.getElementById('export').onclick=async()=>{const images=[];for(let i=0;i<frames.length;i++){const f=frames[i];const probe=new Image();probe.src=f.src;try{if(!probe.complete)await new Promise((resolve,reject)=>{probe.onload=resolve;probe.onerror=reject;});}catch(e){alert('No se pudo leer dimensión de '+f.file_name);return;}images.push({id:i+1,file_name:f.file_name,width:probe.naturalWidth,height:probe.naturalHeight,frame_id:f.frame_id,source_video_id:f.source_video_id,session_id:f.session_id,archer_id:f.archer_id,timestamp_ms:f.timestamp_ms});}
-const blob=new Blob([JSON.stringify({info:{description:'Arquería Visión AI local annotations'},licenses:[],categories:classes.map(c=>({id:c.id,name:c.name,supercategory:'archery_component'})),images,annotations},null,2)],{type:'application/json'});
-const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='archery-annotations-draft.json';a.click();URL.revokeObjectURL(a.href);};
+function hit(p){const items=annotations.filter(a=>a.image_id===index+1);for(let i=items.length-1;i>=0;i--){const a=items[i],b=a.bbox,margin=Math.max(8,canvas.width/150);if(p[0]>=b[0]-margin&&p[0]<=b[0]+b[2]+margin&&p[1]>=b[1]-margin&&p[1]<=b[1]+b[3]+margin){const corner=Math.hypot(p[0]-(b[0]+b[2]),p[1]-(b[1]+b[3]))<margin*1.8;return {a,mode:corner?'resize':'move'};}}return null;}
+canvas.addEventListener('pointerdown',e=>{if(!image)return;const p=point(e),h=hit(p);if(h){selectedId=h.a.id;gesture=h.mode;start=p;draft=[...h.a.bbox];}else{selectedId=null;gesture='draw';start=p;draft=[p[0],p[1],0,0];}canvas.setPointerCapture(e.pointerId);paint();});
+canvas.addEventListener('pointermove',e=>{if(!start||!gesture)return;const p=point(e);if(gesture==='draw'){draft=[Math.min(start[0],p[0]),Math.min(start[1],p[1]),Math.abs(p[0]-start[0]),Math.abs(p[1]-start[1])];}
+else{const a=selected();if(!a)return;if(gesture==='move'){const dx=p[0]-start[0],dy=p[1]-start[1];draft=[Math.max(0,Math.min(canvas.width-a.bbox[2],a.bbox[0]+dx)),Math.max(0,Math.min(canvas.height-a.bbox[3],a.bbox[1]+dy)),a.bbox[2],a.bbox[3]];}else{draft=[a.bbox[0],a.bbox[1],Math.max(1,Math.min(canvas.width-a.bbox[0],a.bbox[2]+p[0]-start[0])),Math.max(1,Math.min(canvas.height-a.bbox[1],a.bbox[3]+p[1]-start[1]))];}}paint();});
+canvas.addEventListener('pointerup',()=>{if(!start||!gesture)return;if(draft&&draft[2]>=2&&draft[3]>=2){if(gesture==='draw'){const a={id:nextId++,image_id:index+1,category_id:Number(category.value),bbox:draft.map(v=>Math.round(v*100)/100),area:Math.round(draft[2]*draft[3]*100)/100,iscrowd:0};annotations.push(a);selectedId=a.id;}else{const a=selected();if(a){a.bbox=draft.map(v=>Math.round(v*100)/100);a.area=Math.round(a.bbox[2]*a.bbox[3]*100)/100;}}persist();}start=null;draft=null;gesture=null;paint();});
+category.addEventListener('change',()=>{const a=selected();if(a){a.category_id=Number(category.value);persist();paint();}});
+document.getElementById('delete').onclick=()=>{if(selectedId!==null){annotations=annotations.filter(a=>a.id!==selectedId);selectedId=null;persist();paint();}};
+document.getElementById('undo').onclick=()=>{const i=annotations.map(a=>a.image_id).lastIndexOf(index+1);if(i>=0){const removed=annotations.splice(i,1)[0];if(removed.id===selectedId)selectedId=null;persist();}paint();};
+document.getElementById('prev').onclick=()=>{if(index>0){index--;selectedId=null;render();}};
+document.getElementById('next').onclick=()=>{if(index<frames.length-1){index++;selectedId=null;render();}};
+document.getElementById('export').onclick=async()=>{const images=[];for(let i=0;i<frames.length;i++){const f=frames[i],probe=new Image();probe.src=f.src;try{if(!probe.complete)await new Promise((resolve,reject)=>{probe.onload=resolve;probe.onerror=reject;});}catch(e){alert('No se pudo leer dimensión de '+f.file_name);return;}images.push({id:i+1,file_name:f.file_name,width:probe.naturalWidth,height:probe.naturalHeight,frame_id:f.frame_id,source_video_id:f.source_video_id,session_id:f.session_id,archer_id:f.archer_id,timestamp_ms:f.timestamp_ms});}
+const blob=new Blob([JSON.stringify({info:{description:'Arquería Visión AI local annotations'},licenses:[],categories:classes.map(c=>({id:c.id,name:c.name,supercategory:'archery_component'})),images,annotations},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='archery-annotations-draft.json';a.click();URL.revokeObjectURL(a.href);};
 if(frames.length){render();}else{document.getElementById('progress').textContent='No hay fotogramas keep';canvas.remove();}
 </script></body></html>""".replace("PAYLOAD", payload)
     output = Path(output)
