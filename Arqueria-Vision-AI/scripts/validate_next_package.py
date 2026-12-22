@@ -70,8 +70,8 @@ def validate_package(path):
         try:
             raw = base64.b64decode(match.group(2), validate=True)
             signatures = {
-                "jpeg": raw.startswith(b"\\xff\\xd8\\xff"),
-                "png": raw.startswith(b"\\x89PNG\\r\\n\\x1a\\n"),
+                "jpeg": raw.startswith(b"\xff\xd8\xff"),
+                "png": raw.startswith(b"\x89PNG\r\n\x1a\n"),
                 "webp": len(raw) >= 12 and raw.startswith(b"RIFF") and raw[8:12] == b"WEBP",
             }
             if not raw or not signatures.get(match.group(1), False):
@@ -90,7 +90,8 @@ def validate_package(path):
         annotation_ids.add(ident)
         if ann.get("bow") != bow:
             errors.append(f"{prefix} modality differs from package modality.")
-        review = ann.get("review")\n        if not isinstance(review, dict) or review.get("status") != "approved":
+        review = ann.get("review")
+        if not isinstance(review, dict) or review.get("status") != "approved":
             errors.append(f"{prefix} is not human-approved.")
         image = ann.get("image") if isinstance(ann.get("image"), dict) else {}
         asset_id = image.get("assetId")
