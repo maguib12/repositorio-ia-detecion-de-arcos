@@ -9,6 +9,7 @@ import base64
 import csv
 import io
 import json
+import hashlib
 import re
 import zipfile
 from pathlib import Path
@@ -35,6 +36,7 @@ def convert_package(input_path, output_path):
     images, annotations, auxiliary = [], [], []
     image_ids = {}
     written_assets = {}
+    asset_metadata = {}
     for ann_index, ann in enumerate(package["annotations"], start=1):
         asset_id = ann["image"]["assetId"]
         if asset_id not in image_ids:
@@ -46,9 +48,10 @@ def convert_package(input_path, output_path):
             extension = {"jpeg": "jpg", "png": "png", "webp": "webp"}[match.group(1)]
             filename = f"images/{bow}_frame_{image_id:06d}.{extension}"
             written_assets[filename] = raw
-            images.append({
+            asset_metadata[asset_id] = {"image_path": filename, "frame_sha256": hashlib.sha256(raw).hexdigest()}\n            images.append({
                 "id": image_id,
                 "file_name": filename,
+                "frame_sha256": hashlib.sha256(raw).hexdigest(),
                 "width": ann["image"]["width"],
                 "height": ann["image"]["height"],
                 "frame_id": ann["id"],
@@ -100,6 +103,8 @@ def convert_package(input_path, output_path):
     for ann in package["annotations"]:
         manifest_rows.append({
             "frame_id": ann["id"],
+            "image_path": asset_metadata[ann["image"]["assetId"]]["image_path"],
+            "frame_sha256": asset_metadata[ann["image"]["assetId"]]["frame_sha256"],
             "source_video_id": "",
             "session_id": ann["sequenceId"],
             "archer_id": ann["athleteId"],
