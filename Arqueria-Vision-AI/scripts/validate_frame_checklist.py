@@ -7,7 +7,7 @@ from collections import Counter
 from pathlib import Path
 
 
-def validate_checklist(checklist_path, coco_path, profiles_path, classes_path):
+def validate_checklist(checklist_path, coco_path, profiles_path, classes_path, expected_frame_profiles_path=None):
     checklist_path, coco_path, profiles_path, classes_path = map(Path, (checklist_path, coco_path, profiles_path, classes_path))
     profiles = json.loads(profiles_path.read_text(encoding="utf-8"))["profiles"]
     classes_data = json.loads(classes_path.read_text(encoding="utf-8"))
@@ -60,7 +60,14 @@ def validate_checklist(checklist_path, coco_path, profiles_path, classes_path):
         actual = {name for frame, profile, name in seen if frame == row["frame_id"] and profile == row["profile"]}
         for missing in sorted(expected - actual):
             issues.append({"type": "missing_checklist_row", "frame_id": row["frame_id"], "profile": row["profile"], "class_name": missing})
-    return {"frame_count": len({r["frame_id"] for r in rows}), "checklist_rows": len(rows),
+
+    if expected_frame_profiles_path is not None:
+        actual_pairs = {(r["frame_id"], r["profile"]) for r in rows}
+        for frame, profile in sorted(expected_pairs - actual_pairs):
+            issues.append({"type": "missing_frame_profile", "frame_id": frame, "profile": profile})
+        for frame, profile in sorted(actual_pairs - expected_pairs):
+            issues.append({"type": "unexpected_frame_profile", "frame_id": frame, "profile": profile})
+\n    return {"frame_count": len({r["frame_id"] for r in rows}), "checklist_rows": len(rows),
             "issue_count": len(issues), "issues": issues,
             "status_counts": dict(Counter(r["status"] for r in rows)),
             "note": "A valid checklist verifies recorded visibility and annotation consistency, not visual correctness."}
@@ -72,10 +79,10 @@ def main():
     parser.add_argument("--coco", type=Path, required=True)
     parser.add_argument("--profiles", type=Path, required=True)
     parser.add_argument("--classes", type=Path, required=True)
-    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--expected-frame-profiles", type=Path,\n                        help="Optional CSV defining every expected frame_id,profile pair.")\n    parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
-        report = validate_checklist(args.checklist, args.coco, args.profiles, args.classes)
+        report = validate_checklist(args.checklist, args.coco, args.profiles, args.classes,\n                                    args.expected_frame_profiles)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError) as exc:
