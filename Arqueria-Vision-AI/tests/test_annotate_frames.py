@@ -66,5 +66,13 @@ class AnnotatorTests(unittest.TestCase):
             load_classes(self.classes)
 
 
+    def test_editor_contains_edit_and_persistence_controls(self):
+        output = self.root / "annotator.html"
+        build_annotator(self.manifest, self.decisions, self.classes, self.root, output)
+        page = output.read_text(encoding="utf-8")
+        self.assertIn("gesture==='move'", page)
+        self.assertIn("gesture==='resize'", page)
+        self.assertIn("localStorage.setItem", page)
+        self.assertIn("Eliminar seleccionada", page)
 if __name__ == "__main__":
     unittest.main()
