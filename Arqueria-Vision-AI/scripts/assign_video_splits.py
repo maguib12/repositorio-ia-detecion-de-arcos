@@ -40,6 +40,8 @@ def assign_splits(manifest_path, output_path, profile):
         digest = (row.get("source_sha256") or "").strip().lower()
         if len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
             raise ValueError(f"CSV line {index}: missing or invalid verified source_sha256.")
+        if not video_id:
+            raise ValueError(f"CSV line {index}: source_video_id is missing.")
         if video_id != "sha256:" + digest:
             raise ValueError(f"CSV line {index}: source_video_id does not match source_sha256.")
         groups[video_id].append(index - 2)
