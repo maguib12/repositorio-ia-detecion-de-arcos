@@ -1,6 +1,8 @@
 import unittest
 
-from scripts.extract_video_frames import frame_identifier, sampling_stride
+from scripts.extract_video_frames import (
+    existing_hashes_for_video, frame_identifier, sampling_stride
+)
 
 
 class VideoFrameExtractionHelpersTests(unittest.TestCase):
@@ -17,6 +19,16 @@ class VideoFrameExtractionHelpersTests(unittest.TestCase):
 
     def test_frame_id_is_stable(self):
         self.assertEqual(frame_identifier("video_abcdef", 42), "video_abcdef_f000000042")
+
+    def test_duplicate_hashes_are_scoped_to_same_source_video(self):
+        rows = [
+            {"source_video_id": "video_a", "frame_sha256": "ABC123"},
+            {"source_video_id": "video_b", "frame_sha256": "ABC123"},
+            {"source_video_id": "video_a", "frame_sha256": "def456"},
+        ]
+        self.assertEqual(existing_hashes_for_video(rows, "video_a"), {"abc123"})
+        self.assertEqual(existing_hashes_for_video(rows, "video_b"), {"abc123"})
+        self.assertEqual(existing_hashes_for_video(rows, "video_c"), set())
 
 
 if __name__ == "__main__":
