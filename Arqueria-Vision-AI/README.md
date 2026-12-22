@@ -180,4 +180,16 @@ python scripts/assign_video_splits.py \
   --profile compuesto
 ```
 
-El asignador exige SHA-256 válido y coincidente con `source_video_id` en todas las filas, requiere al menos tres grupos independientes y mantiene unidos tanto los fotogramas del mismo video como todos los videos que comparten `session_id`. Usa componentes conectados para que una relación compartida de video o sesión no pueda cruzar particiones. La asignación es determinista y escribe un archivo nuevo; no modifica el manifiesto de entrada. Los registros sin procedencia verificada se rechazan y deben permanecer en cuarentena para revisión. Con pocos videos, las proporciones pueden diferir de 70/15/15; no se debe interpretar una partición pequeña como evaluación estadísticamente suficiente. Ejecutar después `check_split_leakage.py` y la auditoría de duplicados entre particiones.
+El asignador exige SHA-256 válido y coincidente con `source_video_id` en todas las filas, requiere al menos tres grupos independientes y mantiene unidos tanto los fotogramas del mismo video como todos los videos que comparten `session_id`. Usa componentes conectados para que una relación compartida de video o sesión no pueda cruzar particiones. La asignación es determinista y escribe un archivo nuevo; no modifica el manifiesto de entrada. Los registros sin procedencia verificada se rechazan y deben permanecer en cuarentena para revisión. Con pocos videos, las proporciones pueden diferir de 70/15/15; no se debe interpretar una partición pequeña como evaluación estadísticamente suficiente. Ejecutar después la auditoría de vídeo/sesión y la de duplicados entre particiones:
+
+```bash
+python scripts/check_split_leakage.py \
+  --manifest datasets/recurvo/dataset-manifest-split.csv \
+  --json-out reports/recurvo-split-leakage.json
+
+python scripts/check_split_leakage.py \
+  --manifest datasets/compuesto/dataset-manifest-split.csv \
+  --json-out reports/compuesto-split-leakage.json
+```
+
+El checker revisa ambos campos (`source_video_id` y `session_id`) por defecto. El informe JSON se puede entregar al resumen consolidado mediante `--split-leakage`; cualquier grupo que cruce particiones bloquea la preparación.
