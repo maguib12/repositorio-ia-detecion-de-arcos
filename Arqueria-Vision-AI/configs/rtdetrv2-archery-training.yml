@@ -1,0 +1,51 @@
+# Overlay for the pinned RT-DETRv2 checkout.
+# Copy this file into rtdetrv2_pytorch/configs/rtdetrv2/ before launching training.
+# The class list is provisional until real COCO annotations are audited.
+__include__: [
+  '../dataset/coco_detection.yml',
+  '../runtime.yml',
+  './include/dataloader.yml',
+  './include/optimizer.yml',
+  './include/rtdetrv2_r50vd.yml',
+]
+
+output_dir: ./output/archery_rtdetrv2_r18vd_120e
+num_classes: 14
+remap_mscoco_category: False
+
+PResNet:
+  depth: 18
+  freeze_at: -1
+  freeze_norm: False
+  pretrained: True
+
+HybridEncoder:
+  in_channels: [128, 256, 512]
+  hidden_dim: 256
+  expansion: 0.5
+
+RTDETRTransformerv2:
+  num_layers: 3
+
+epoches: 120
+
+train_dataloader:
+  dataset:
+    img_folder: ./dataset/archery/images/train/
+    ann_file: ./dataset/archery/annotations/instances_train.json
+    transforms:
+      ops:
+        - {type: Resize, size: [640, 640]}
+        - {type: ConvertPILImage, dtype: 'float32', scale: True}
+        - {type: ConvertBoxes, fmt: 'cxcywh', normalize: True}
+  collate_fn:
+    scales: ~
+
+val_dataloader:
+  dataset:
+    img_folder: ./dataset/archery/images/val/
+    ann_file: ./dataset/archery/annotations/instances_val.json
+    transforms:
+      ops:
+        - {type: Resize, size: [640, 640]}
+        - {type: ConvertPILImage, dtype: 'float32', scale: True}
