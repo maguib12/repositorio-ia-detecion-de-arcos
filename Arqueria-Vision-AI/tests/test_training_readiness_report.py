@@ -15,7 +15,7 @@ class TrainingReadinessReportTests(unittest.TestCase):
             {"id": 0, "name": "bow"}, {"id": 1, "name": "string"}]}), encoding="utf-8")
         self.profiles = self.root / "profiles.json"
         self.profiles.write_text(json.dumps({"profiles": {"recurve": {"components": [
-            {"class_name": "bow"}, {"class_name": "string"}]}}}), encoding="utf-8")
+            {"class_name": "bow", "required": "visible_or_explain"}, {"class_name": "string", "required": "visible_or_explain"}]}}}), encoding="utf-8")
         self.train = self.root / "train.json"
         self.val = self.root / "val.json"
         self.write_split(self.train, 1, "f-train", "video-train")
@@ -81,6 +81,50 @@ class TrainingReadinessReportTests(unittest.TestCase):
         report = self.run_report()
         self.assertFalse(report["ready"])
         self.assertIn("checklist_missing", {i["code"] for i in report["issues"]})
+
+    def test_profile_rejects_unknown_class(self):
+        data = json.loads(self.profiles.read_text(encoding="utf-8"))
+        data["profiles"]["recurve"]["components"].append({"class_name": "upper_limb", "required": "optional"})
+        self.profiles.write_text(json.dumps(data), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "unknown class"):
+            self.run_report()
+
+    def test_profile_rejects_duplicate_component(self):
+        data = json.loads(self.profiles.read_text(encoding="utf-8"))
+        data["profiles"]["recurve"]["components"].append({"class_name": "bow", "required": "optional"})
+        self.profiles.write_text(json.dumps(data), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "duplicate class"):
+            self.run_report()
+
+    def test_profile_rejects_invalid_requirement(self):
+        data = json.loads(self.profiles.read_text(encoding="utf-8"))
+        data["profiles"]["recurve"]["components"][0]["required"] = "sometimes"
+        self.profiles.write_text(json.dumps(data), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "invalid requirement"):
+            self.run_report()
+
+    def test_duplicate_coco_category_id_blocks(self):
+        data = json.loads(self.train.read_text(encoding="utf-8"))
+        data["categories"].append({"id": 0, "name": "other"})
+        self.train.write_text(json.dumps(data), encoding="utf-8")
+        report = self.run_report()
+        self.assertFalse(report["ready"])
+        self.assertIn("category_contract_mismatch", {i["code"] for i in report["issues"]})
+
+    def test_duplicate_coco_category_name_blocks(self):
+        data = json.loads(self.val.read_text(encoding="utf-8"))
+        data["categories"].append({"id": 2, "name": "bow"})
+        self.val.write_text(json.dumps(data), encoding="utf-8")
+        report = self.run_report()
+        self.assertFalse(report["ready"])
+        self.assertIn("category_contract_mismatch", {i["code"] for i in report["issues"]})
+
+    def test_boolean_class_id_is_rejected(self):
+        data = json.loads(self.classes.read_text(encoding="utf-8"))
+        data["classes"][0]["id"] = True
+        self.classes.write_text(json.dumps(data), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "integer IDs"):
+            self.run_report()
 
 
 if __name__ == "__main__":
