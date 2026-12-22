@@ -44,7 +44,7 @@ class SplitLeakageTests(unittest.TestCase):
             audit_manifest(self.path)
 
     def test_rejects_missing_columns(self):
-        self.path.write_text("video,partition\\na,train\\n", encoding="utf-8")
+        self.path.write_text("video,partition\na,train\n", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "Manifest must contain columns"):
             audit_manifest(self.path)
 
