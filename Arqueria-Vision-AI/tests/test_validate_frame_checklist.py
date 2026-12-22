@@ -33,6 +33,38 @@ class FrameChecklistTests(unittest.TestCase):
             w.writeheader()
             w.writerows(rows)
 
+    def test_rejects_boolean_coco_image_id(self):
+        data = json.loads(self.coco.read_text(encoding="utf-8"))
+        data["images"][0]["id"] = True
+        self.coco.write_text(json.dumps(data), encoding="utf-8")
+        self.write_rows([])
+        with self.assertRaisesRegex(ValueError, "COCO image IDs"):
+            validate_checklist(self.csv, self.coco, self.profiles, self.classes)
+
+    def test_rejects_duplicate_annotation_ids(self):
+        data = json.loads(self.coco.read_text(encoding="utf-8"))
+        data["annotations"].append({"id": 1, "image_id": 1, "category_id": 0})
+        self.coco.write_text(json.dumps(data), encoding="utf-8")
+        self.write_rows([])
+        with self.assertRaisesRegex(ValueError, "annotation IDs"):
+            validate_checklist(self.csv, self.coco, self.profiles, self.classes)
+
+    def test_rejects_boolean_category_reference(self):
+        data = json.loads(self.coco.read_text(encoding="utf-8"))
+        data["annotations"][0]["category_id"] = True
+        self.coco.write_text(json.dumps(data), encoding="utf-8")
+        self.write_rows([])
+        with self.assertRaisesRegex(ValueError, "image/category references"):
+            validate_checklist(self.csv, self.coco, self.profiles, self.classes)
+
+    def test_rejects_duplicate_class_ids(self):
+        data = json.loads(self.classes.read_text(encoding="utf-8"))
+        data["classes"][1]["id"] = 0
+        self.classes.write_text(json.dumps(data), encoding="utf-8")
+        self.write_rows([])
+        with self.assertRaisesRegex(ValueError, "unique trimmed names"):
+            validate_checklist(self.csv, self.coco, self.profiles, self.classes)
+
     def test_detects_missing_required_checklist_entries(self):
         self.write_rows([{"frame_id":"f1","profile":"compound","class_name":"bow","status":"visible","reason":""}])
         report=validate_checklist(self.csv,self.coco,self.profiles,self.classes)
