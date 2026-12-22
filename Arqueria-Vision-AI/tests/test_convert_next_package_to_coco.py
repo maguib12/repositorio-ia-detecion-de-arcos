@@ -1,5 +1,6 @@
 import base64
 import json
+import hashlib
 import tempfile
 import unittest
 import zipfile
@@ -50,6 +51,7 @@ class NextPackageConversionTests(unittest.TestCase):
                 keypoints = json.loads(archive.read("annotations/keypoints_auxiliary.json"))
                 self.assertEqual(coco["annotations"][0]["bbox"], [10.0, 16.0, 70.0, 56.0])
                 self.assertEqual(coco["annotations"][0]["category_id"], 1)
+                self.assertEqual(coco["images"][0]["frame_sha256"], hashlib.sha256(b"\\xff\\xd8\\xff\\xd9").hexdigest())
                 self.assertEqual(len(keypoints), 1)
                 self.assertIsNone(coco["images"][0]["source_video_id"])
                 self.assertIn("images/recurvo_frame_000001.jpg", archive.namelist())
