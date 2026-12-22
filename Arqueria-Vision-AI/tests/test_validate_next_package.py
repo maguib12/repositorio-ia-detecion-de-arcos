@@ -42,6 +42,32 @@ class NextPackageValidationTests(unittest.TestCase):
         self.assertTrue(report["ready_for_conversion"], report["errors"])
         self.assertTrue(any("SHA-256" in warning for warning in report["warnings"]))
 
+    def test_accepts_verified_source_video_provenance(self):
+        digest = "a" * 64
+        self.data["annotations"][0]["sourceVideo"] = {"id": "sha256:" + digest, "sha256": digest,
+            "mimeType": "video/mp4", "size": 2048, "durationMs": 9000}
+        report = self.run_validation()
+        self.assertTrue(report["ready_for_conversion"], report["errors"])
+        self.assertEqual(report["source_video_count"], 1)
+        self.assertEqual(report["missing_source_video_count"], 0)
+
+    def test_rejects_invalid_source_video_hash(self):
+        self.data["annotations"][0]["sourceVideo"] = {"id": "sha256:bad", "sha256": "bad"}
+        report = self.run_validation()
+        self.assertFalse(report["ready_for_conversion"])
+        self.assertTrue(any("sourceVideo.sha256" in error for error in report["errors"]))
+
+    def test_rejects_conflicting_hashes_for_same_sequence(self):
+        second = json.loads(json.dumps(self.data["annotations"][0]))
+        second["id"] = "ann2"
+        second["sourceVideo"] = {"id": "sha256:" + "b" * 64, "sha256": "b" * 64}
+        self.data["annotations"][0]["sourceVideo"] = {"id": "sha256:" + "a" * 64, "sha256": "a" * 64}
+        self.data["annotations"].append(second)
+        self.data["manifest"]["annotationCount"] = 2
+        report = self.run_validation()
+        self.assertFalse(report["ready_for_conversion"])
+        self.assertTrue(any("conflicts" in error for error in report["errors"]))
+
     def test_rejects_missing_asset(self):
         self.data["assets"] = []
         self.assertFalse(self.run_validation()["ready_for_conversion"])
