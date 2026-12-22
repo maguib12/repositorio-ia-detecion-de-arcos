@@ -23,6 +23,25 @@ Para compuesto, usar el paquete Next v2 con \`bow: "compuesto"\` y un nombre de 
 
 Las cajas normalizadas \`x1,y1,x2,y2\` se convierten a \`[x,y,width,height]\` en píxeles usando las dimensiones de la imagen.
 
+
+## Procedencia del vídeo fuente (ejecución local y privada)
+
+El generador calcula SHA-256 leyendo cada vídeo desde una ruta local indicada por el usuario. El vídeo no se copia al repositorio ni al ZIP. Preparar un CSV privado:
+
+\`\`\`csv
+sequence_id,video_path
+session-001,D:\Videos\sesion-001.mp4
+session-002,D:\Videos\sesion-002.mp4
+\`\`\`
+
+Ejecutar:
+
+\`\`\`bash
+python scripts/build_source_provenance.py --mapping-csv /ruta/privada/video-map.csv --output /ruta/privada/source-provenance.json
+\`\`\`
+
+El JSON contiene, por cada \`sequence_id\`, un ID estable derivado del hash y el SHA-256 completo. No incluye la ruta local. No compartir el CSV privado. Antes de incorporar la procedencia al COCO, comprobar manualmente que cada \`sequence_id\` corresponde al vídeo correcto y que no se reutilizó para sesiones diferentes.
+
 ## Restricción de seguridad
 
 El ZIP se marca siempre \`draft_not_training_ready\`. El paquete Next v2 revisado no aporta un ID de vídeo fuente verificable ni SHA-256 del vídeo. El conversor deja esos campos vacíos/nulos deliberadamente; no fabrica procedencia ni asigna particiones definitivas. Antes de entrenar, se debe enriquecer el manifiesto con trazabilidad real, calcular/verificar hashes, y asignar train/validation/test agrupando por vídeo/sesión para impedir fuga entre particiones.
