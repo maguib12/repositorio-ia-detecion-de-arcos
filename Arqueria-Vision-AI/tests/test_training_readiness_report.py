@@ -32,7 +32,8 @@ class TrainingReadinessReportTests(unittest.TestCase):
             "annotations": [
                 {"id": ident * 10, "image_id": ident, "category_id": 0},
                 {"id": ident * 10 + 1, "image_id": ident, "category_id": 1}],
-            "info": {"component_checklist": [
+            "info": {"frame_profiles": [{"frame_id": frame, "profile": "recurve"}],
+                     "component_checklist": [
                 {"frame_id": frame, "profile": "recurve", "class_name": "bow",
                  "status": "visible", "reason": "", "reviewed": True},
                 {"frame_id": frame, "profile": "recurve", "class_name": "string",
