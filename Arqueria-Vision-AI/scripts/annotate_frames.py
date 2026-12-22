@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""Generate a local browser-based COCO bounding-box annotator for kept frames."""
+import argparse
+import csv
+import json
+from pathlib import Path
+
+
+def load_classes(path):
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    classes = data.get("classes") if isinstance(data, dict) else None
+    if not isinstance(classes, list) or not classes:
+        raise ValueError("classes file must contain a non-empty classes list")
+    ids, names = set(), set()
+    normalized = []
+    for item in classes:
+        if not isinstance(item, dict) or not isinstance(item.get("id"), int) or not item.get("name"):
+            raise ValueError("each class needs an integer id and a name")
+        if item["id"] in ids or item["name"] in names:
+            raise ValueError("class IDs and names must be unique")
+        ids.add(item["id"])
+        names.add(item["name"])
+        normalized.append({"id": item["id"], "name": item["name"],
+                           "display_name": item.get("display_name", item["name"])})
+    return normalized
+
+
+def load_kept_frames(manifest_path, decisions_path, dataset_root):
+    root = Path(dataset_root).resolve()
+    decisions = {}
+    with Path(decisions_path).open(newline="", encoding="utf-8-sig") as stream:
+        reader = csv.DictReader(stream)
+        if not reader.fieldnames or not {"frame_id", "decision"}.issubset(reader.fieldnames):
+            raise ValueError("decisions CSV requires frame_id and decision columns")
+        for row in reader:
+            frame_id = row["frame_id"].strip()
+            if not frame_id or frame_id in decisions:
+                raise ValueError("empty or duplicate frame_id in decisions CSV")
+            decisions[frame_id] = row["decision"].strip().lower()
+
+    frames = []
+    seen = set()
+    with Path(manifest_path).open(newline="", encoding="utf-8-sig") as stream:
+        reader = csv.DictReader(stream)
+        required = {"frame_id", "image_path", "split"}
+        if not reader.fieldnames or not required.issubset(reader.fieldnames):
+            raise ValueError("manifest requires frame_id, image_path and split columns")
+        for line, row in enumerate(reader, start=2):
+            frame_id = row["frame_id"].strip()
+            if decisions.get(frame_id) != "keep":
+                continue
+            if frame_id in seen:
+                raise ValueError(f"duplicate frame_id in manifest at line {line}: {frame_id}")
+            seen.add(frame_id)
+            relative = Path(row["image_path"])
+            if relative.is_absolute():
+                raise ValueError(f"absolute image path at manifest line {line}")
+            path = (root / relative).resolve()
+            if root not in path.parents or not path.is_file():
+                raise ValueError(f"missing image or path outside dataset root at line {line}")
+            frames.append({
+                "frame_id": frame_id, "file_name": relative.as_posix(),
+                "src": path.as_uri(), "source_video_id": row.get("source_video_id", ""),
+                "session_id": row.get("session_id", ""), "archer_id": row.get("archer_id", ""),
+                "timestamp_ms": row.get("timestamp_ms", "")
+            })
+    unknown = set(decisions) - seen
+    if unknown:
+        raise ValueError("decision references frame IDs absent from manifest: " + ", ".join(sorted(unknown)[:10]))
+    return frames
+
+
+def build_annotator(manifest, decisions, classes_path, dataset_root, output):
+    classes = load_classes(classes_path)
+    frames = load_kept_frames(manifest, decisions, dataset_root)
+    payload = json.dumps({"frames": frames, "classes": classes}, ensure_ascii=False).replace("</", "<\\/")
+    page = r"""<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Anotador COCO local</title>
+<style>
+body{font:15px system-ui;margin:0;background:#f3f4f6;color:#202124}header{position:sticky;top:0;background:#fff;padding:12px 16px;border-bottom:1px solid #ddd;z-index:3}
+main{max-width:1100px;margin:18px auto;padding:0 12px}.panel{background:white;border:1px solid #ddd;border-radius:10px;padding:14px}
+canvas{display:block;max-width:100%;height:auto;cursor:crosshair;background:#222;touch-action:none}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+button,select{font:inherit;padding:8px 11px}.muted{color:#555;font-size:13px}.box{color:#1769aa}
+</style></head><body><header><b>Anotador visual COCO</b> · <span id="progress"></span>
+<button id="export">Exportar COCO JSON</button></header><main><section class="panel">
+<p>Selecciona una clase y arrastra sobre la imagen para dibujar una caja. Las coordenadas exportadas corresponden a la imagen original. Usa “Deshacer caja” para retirar la última caja de este fotograma.</p>
+<div class="toolbar"><label>Clase <select id="category"></select></label><button id="undo">Deshacer caja</button><button id="prev">Anterior</button><button id="next">Siguiente</button></div>
+<h3 id="frameTitle"></h3><canvas id="canvas"></canvas><p class="muted" id="frameMeta"></p>
+<div id="annotationList" class="muted"></div></section></main>
+<script>
+const DATA = PAYLOAD;
+const frames=DATA.frames, classes=DATA.classes;
+const category=document.getElementById('category'), canvas=document.getElementById('canvas'), ctx=canvas.getContext('2d');
+for(const c of classes){const o=document.createElement('option');o.value=c.id;o.textContent=c.display_name+' ('+c.name+')';category.append(o);}
+let index=0, annotations=[], start=null, draft=null, image=null, nextId=1;
+function current(){return frames[index];}
+function render(){const f=current();document.getElementById('progress').textContent=(index+1)+' / '+frames.length+' fotogramas';document.getElementById('frameTitle').textContent=f.file_name;
+document.getElementById('frameMeta').textContent='ID: '+f.frame_id+' · Video: '+f.source_video_id+' · Sesión: '+f.session_id+' · Tiempo: '+f.timestamp_ms+' ms';
+image=new Image();image.onload=()=>{canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;paint();};image.onerror=()=>alert('No se pudo cargar '+f.file_name);image.src=f.src;}
+function paint(){if(!image)return;ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0);
+for(const a of annotations.filter(x=>x.image_id===index+1)){ctx.strokeStyle='#00d084';ctx.lineWidth=Math.max(2,canvas.width/500);ctx.strokeRect(a.bbox[0],a.bbox[1],a.bbox[2],a.bbox[3]);ctx.fillStyle='#00d084';ctx.font=Math.max(14,canvas.width/70)+'px sans-serif';ctx.fillText(classes.find(c=>c.id===a.category_id).display_name,a.bbox[0]+3,Math.max(16,a.bbox[1]-5));}
+if(draft){ctx.strokeStyle='#ffb020';ctx.lineWidth=Math.max(2,canvas.width/500);ctx.setLineDash([8,5]);ctx.strokeRect(draft[0],draft[1],draft[2],draft[3]);ctx.setLineDash([]);}
+list();}
+function list(){const items=annotations.filter(x=>x.image_id===index+1);document.getElementById('annotationList').textContent=items.length+' cajas en este fotograma: '+items.map(a=>'#'+a.id+' '+classes.find(c=>c.id===a.category_id).display_name).join(' · ');}
+function point(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*canvas.width/r.width,(e.clientY-r.top)*canvas.height/r.height];}
+canvas.addEventListener('pointerdown',e=>{if(!image)return;start=point(e);canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener('pointermove',e=>{if(!start)return;const p=point(e);draft=[Math.min(start[0],p[0]),Math.min(start[1],p[1]),Math.abs(p[0]-start[0]),Math.abs(p[1]-start[1])];paint();});
+canvas.addEventListener('pointerup',()=>{if(!start||!draft)return;if(draft[2]>=2&&draft[3]>=2){annotations.push({id:nextId++,image_id:index+1,category_id:Number(category.value),bbox:draft.map(v=>Math.round(v*100)/100),area:Math.round(draft[2]*draft[3]*100)/100,iscrowd:0});}start=null;draft=null;paint();});
+document.getElementById('undo').onclick=()=>{const i=annotations.map(a=>a.image_id).lastIndexOf(index+1);if(i>=0)annotations.splice(i,1);paint();};
+document.getElementById('prev').onclick=()=>{if(index>0){index--;render();}};
+document.getElementById('next').onclick=()=>{if(index<frames.length-1){index++;render();}};
+document.getElementById('export').onclick=()=>{const images=frames.map((f,i)=>({id:i+1,file_name:f.file_name,width:i===index?canvas.width:undefined,height:i===index?canvas.height:undefined,frame_id:f.frame_id,source_video_id:f.source_video_id,session_id:f.session_id,archer_id:f.archer_id,timestamp_ms:f.timestamp_ms}));
+const blob=new Blob([JSON.stringify({info:{description:'Arquería Visión AI local annotations'},licenses:[],categories:classes.map(c=>({id:c.id,name:c.name,supercategory:'archery_component'})),images,annotations},null,2)],{type:'application/json'});
+const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='archery-annotations-draft.json';a.click();URL.revokeObjectURL(a.href);};
+if(frames.length){render();}else{document.getElementById('progress').textContent='No hay fotogramas keep';canvas.remove();}
+</script></body></html>""".replace("PAYLOAD", payload)
+    output = Path(output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(page, encoding="utf-8")
+    return len(frames), len(classes)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--manifest", type=Path, required=True)
+    parser.add_argument("--decisions", type=Path, required=True)
+    parser.add_argument("--classes", type=Path, required=True)
+    parser.add_argument("--dataset-root", type=Path, required=True)
+    parser.add_argument("--output", type=Path, default=Path("reports/annotator.html"))
+    args = parser.parse_args()
+    try:
+        frames, classes = build_annotator(args.manifest, args.decisions, args.classes,
+                                          args.dataset_root, args.output)
+    except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
+        parser.error(str(exc))
+    print(f"frames={frames} classes={classes} html={args.output}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
