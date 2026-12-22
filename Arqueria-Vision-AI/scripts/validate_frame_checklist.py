@@ -77,7 +77,7 @@ def main():
     try:
         report = validate_checklist(args.checklist, args.coco, args.profiles, args.classes)
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError) as exc:
         parser.error(str(exc))
     print(f"frames={report['frame_count']} issues={report['issue_count']} report={args.output}")
