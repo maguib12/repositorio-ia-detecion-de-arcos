@@ -36,10 +36,10 @@ class ManifestTests(unittest.TestCase):
     def test_detects_video_leakage(self):
         second = dict(self.row, frame_id="f002", split="val")
         self.write([self.row, second])
-        self.assertTrue(any("source_video_id 'vid-a'" in e for e in validate_manifest(self.csv_path, self.root)))
+        self.assertTrue(any("Leakage: source_video_id" in e for e in validate_manifest(self.csv_path, self.root)))
 
     def test_detects_session_leakage(self):
-        second = dict(self.row, frame_id="f002", source_video_id="vid-b", split="test")
+        second = dict(self.row, frame_id="f002", source_video_id="sha256:" + "b" * 64, source_sha256="b" * 64, split="test")
         self.write([self.row, second])
         self.assertTrue(any("session_id 'sess-a'" in e for e in validate_manifest(self.csv_path, self.root)))
 
@@ -78,12 +78,12 @@ class ManifestTests(unittest.TestCase):
         self.assertTrue(any("frame_sha256" in e for e in validate_manifest(self.csv_path, self.root)))
 
     def test_detects_same_source_hash_with_different_video_ids(self):
-        second = dict(self.row, frame_id="f002", source_video_id="sha256:" + "b" * 64, source_sha256="b" * 64, image_path="images/f002.jpg")
+        second = dict(self.row, frame_id="f002", source_video_id="sha256:" + "b" * 64, image_path="images/f002.jpg")
         self.write([self.row, second])
         self.assertTrue(any("Duplicate source video" in e for e in validate_manifest(self.csv_path, self.root)))
 
     def test_detects_video_id_with_multiple_source_hashes(self):
-        second = dict(self.row, frame_id="f002", frame_index="11", source_sha256="b" * 64, source_video_id="sha256:" + "b" * 64,
+        second = dict(self.row, frame_id="f002", frame_index="11", source_sha256="b" * 64,
                       image_path="images/f002.jpg")
         self.write([self.row, second])
         self.assertTrue(any("maps to multiple source_sha256" in e for e in validate_manifest(self.csv_path, self.root)))
