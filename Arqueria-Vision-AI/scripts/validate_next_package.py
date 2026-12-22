@@ -191,8 +191,6 @@ def validate_package(path):
         if manifest.get("annotationCount") != len(annotations):
             warnings.append("manifest.annotationCount does not match annotations.")
     if missing_source_count:
-        warnings.append(f"{missing_source_count} annotation(s) have no verified source-video provenance; those records must remain quarantined.")
-    if missing_source_count:
         warnings.append(f"{missing_source_count} annotation(s) have no verified source-video SHA-256 provenance; keep those records quarantined.")
     warnings.extend([
         "Legacy partition is not accepted as the final training split; reassign by source/session.",
