@@ -5,8 +5,11 @@ from scripts.dataset_quality_summary import build_summary
 
 class DatasetQualitySummaryTests(unittest.TestCase):
     def test_exact_cross_split_duplicate_blocks(self):
-        report = build_summary(split_duplicates={
-            "exact_cross_split_pairs": 1, "perceptual_cross_split_candidates": 2})
+        report = build_summary(
+            readiness={"status": "READY", "summary": {"images": 10, "annotations": 20},
+                       "issues": []},
+            split_duplicates={"exact_cross_split_pairs": 1,
+                              "perceptual_cross_split_candidates": 2})
         self.assertEqual(report["status"], "BLOCKED")
         self.assertEqual(report["summary"]["blockers"], 1)
         self.assertEqual(report["summary"]["warnings"], 1)
