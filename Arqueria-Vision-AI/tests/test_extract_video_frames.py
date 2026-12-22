@@ -26,7 +26,7 @@ class VideoFrameExtractionHelpersTests(unittest.TestCase):
             {"source_video_id": "video_b", "frame_sha256": "ABC123"},
             {"source_video_id": "video_a", "frame_sha256": "def456"},
         ]
-        self.assertEqual(existing_hashes_for_video(rows, "video_a"), {"abc123"})
+        self.assertEqual(existing_hashes_for_video(rows, "video_a"), {"abc123", "def456"})
         self.assertEqual(existing_hashes_for_video(rows, "video_b"), {"abc123"})
         self.assertEqual(existing_hashes_for_video(rows, "video_c"), set())
 
