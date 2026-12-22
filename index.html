@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="Arquería Visión AI: preparación del detector de componentes de arco y su flujo de datos.">
+  <title>Arquería Visión AI</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1220;--panel:#121d2e;--line:#26364d;--text:#edf3fb;--muted:#a8b6c9;--accent:#78b7ff}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 0%,#1b3554 0,transparent 42%),var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+    main{width:min(920px,calc(100% - 32px));margin:8vh auto}.eyebrow{color:var(--accent);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:.78rem}
+    h1{font-size:clamp(2.2rem,7vw,4.2rem);line-height:1.04;margin:.5rem 0 1rem}p{color:var(--muted);max-width:68ch}
+    .panel{margin-top:2rem;padding:1.4rem;border:1px solid var(--line);border-radius:18px;background:rgba(18,29,46,.88)}
+    .status{display:inline-flex;gap:.55rem;align-items:center;color:#f7d48b;background:#493718;border:1px solid #745526;border-radius:99px;padding:.25rem .7rem;font-size:.84rem}
+    .dot{width:8px;height:8px;border-radius:50%;background:#e8b34e}
+    nav{display:flex;flex-wrap:wrap;gap:12px;margin-top:1.4rem}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+    nav a{border:1px solid var(--line);border-radius:10px;padding:.7rem .95rem;background:#142238}
+    ul{color:var(--muted);padding-left:1.2rem}footer{margin-top:2.5rem;color:#7f91a8;font-size:.86rem}
+  </style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Proyecto de visión artificial · Tiro con arco</div>
+  <h1>Arquería Visión AI</h1>
+  <p>Entorno de preparación y validación del detector de componentes del arco. Este sitio es el punto de entrada público del repositorio.</p>
+  <section class="panel">
+    <span class="status"><span class="dot"></span>Aplicación interactiva aún no publicada</span>
+    <h2>Estado del proyecto</h2>
+    <p>El repositorio contiene actualmente herramientas de validación COCO, auditoría y revisión de anotaciones, manifiesto del dataset y documentación del contrato RT-DETRv2. Todavía no contiene un paquete web compilado de la aplicación ni un modelo entrenado listo para ejecutar en el navegador.</p>
+    <ul>
+      <li>Taxonomía de referencia: 14 clases propuestas para componentes del arco.</li>
+      <li>Modelo candidato: RT-DETRv2-S; pendiente de entrenamiento y validación con datos de arquería.</li>
+      <li>Exportación ONNX y pruebas WASM/WebGPU: pendientes.</li>
+    </ul>
+    <nav aria-label="Recursos del proyecto">
+      <a href="https://github.com/maguib12/repositorio-ia-detecion-de-arcos">Repositorio en GitHub</a>
+      <a href="https://github.com/maguib12/repositorio-ia-detecion-de-arcos/tree/main/Arqueria-Vision-AI/docs">Documentación técnica</a>
+      <a href="https://github.com/maguib12/repositorio-ia-detecion-de-arcos/blob/main/Arqueria-Vision-AI/README.md">README del proyecto</a>
+    </nav>
+  </section>
+  <footer>Arquería Visión AI · Publicación desde la rama main</footer>
+</main>
+</body>
+</html>
