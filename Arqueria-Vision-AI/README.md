@@ -142,14 +142,14 @@ Después de aprobar y validar las particiones, genera una huella inmutable del m
 
 ```bash
 python scripts/freeze_training_snapshot.py \
-  --root datasets \
-  --manifest manifest.csv \
-  --classes ../configs/classes.json \
-  --profiles ../configs/archery-component-profiles.json \
-  --export-contract ../configs/export-contract.json \
-  --split-coco train=annotations/instances_train.json \
-  --split-coco val=annotations/instances_val.json \
-  --json-out ../reports/training-snapshot.json
+  --root . \
+  --manifest datasets/manifest.csv \
+  --classes configs/classes.json \
+  --profiles configs/archery-component-profiles.json \
+  --export-contract configs/export-contract.json \
+  --split-coco train=datasets/annotations/instances_train.json \
+  --split-coco val=datasets/annotations/instances_val.json \
+  --json-out reports/training-snapshot.json
 ```
 
 El gate exige filas aprobadas, rutas existentes y seguras, correspondencia manifiesto–COCO, cobertura completa de imágenes COCO y separación por vídeo/sesión. Calcula SHA-256 de cada imagen, de los COCO, del manifiesto y de las configuraciones. No copia vídeos ni imágenes y no sustituye la inspección visual de las anotaciones. Ejecutarlo antes de cada entrenamiento y conservar el JSON junto al registro de configuración y métricas.
