@@ -44,14 +44,15 @@ Se usará la rama RT-DETRv2 PyTorch. Antes de ejecutar entrenamiento, se debe fi
 
 1. Exportar anotaciones desde Arquería Visión Next.
 2. Convertirlas a COCO y validar imágenes, cajas, categorías y archivos.
-3. Separar train/val/test por video o sesión, no aleatoriamente por fotograma.
-4. Inspeccionar visualmente una muestra de cada clase.
-5. Entrenar RT-DETRv2 con pesos preentrenados.
-6. Evaluar mAP50, mAP50-95, precision y recall por clase.
-7. Revisar falsos positivos/negativos, especialmente en piezas pequeñas.
-8. Exportar ONNX con el exportador correspondiente a la configuración/checkpoint.
-9. Comparar salidas PyTorch y ONNX sobre un conjunto fijo.
-10. Publicar únicamente el artefacto aprobado para la aplicación.
+3. Validar la trazabilidad del manifiesto: SHA-256 completo del vídeo, identidad única vídeo/hash, pares vídeo/fotograma únicos y rutas de imagen sin reutilización.
+4. Separar train/val/test por video o sesión, no aleatoriamente por fotograma.
+5. Inspeccionar visualmente una muestra de cada clase.
+6. Entrenar RT-DETRv2 con pesos preentrenados.
+7. Evaluar mAP50, mAP50-95, precision y recall por clase.
+8. Revisar falsos positivos/negativos, especialmente en piezas pequeñas.
+9. Exportar ONNX con el exportador correspondiente a la configuración/checkpoint.
+10. Comparar salidas PyTorch y ONNX sobre un conjunto fijo.
+11. Publicar únicamente el artefacto aprobado para la aplicación.
 
 ## Clases iniciales
 
