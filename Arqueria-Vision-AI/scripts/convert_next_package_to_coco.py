@@ -37,8 +37,14 @@ def convert_package(input_path, output_path):
     image_ids = {}
     written_assets = {}
     asset_metadata = {}
+    asset_dimensions = {}
     for ann_index, ann in enumerate(package["annotations"], start=1):
         asset_id = ann["image"]["assetId"]
+        dimensions = (ann["image"]["width"], ann["image"]["height"])
+        previous_dimensions = asset_dimensions.get(asset_id)
+        if previous_dimensions is not None and previous_dimensions != dimensions:
+            raise ValueError(f"Inconsistent image dimensions for reused asset {asset_id}: {previous_dimensions} vs {dimensions}")
+        asset_dimensions[asset_id] = dimensions
         if asset_id not in image_ids:
             image_id = len(image_ids) + 1
             image_ids[asset_id] = image_id
