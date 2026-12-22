@@ -60,7 +60,7 @@ def main():
     report["total_leaked_groups"] = leaked_total
     if args.json_out:
         args.json_out.parent.mkdir(parents=True, exist_ok=True)
-        args.json_out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        args.json_out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if leaked_total:
         return 1
     print("No source-video or session leakage detected.")
