@@ -70,7 +70,8 @@ class FreezeTrainingSnapshotTests(unittest.TestCase):
 
     def test_video_leakage_is_rejected(self):
         rows = list(csv.reader(self.manifest.open(encoding="utf-8")))[1:]
-        rows[1][1] = "video-a"
+        rows[1][1] = "sha256:" + "a" * 64
+        rows[1][9] = "a" * 64
         self.write_manifest(rows)
         with self.assertRaisesRegex(ValueError, "Leakage"):
             self.call()
