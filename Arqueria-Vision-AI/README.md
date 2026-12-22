@@ -130,7 +130,7 @@ python scripts/dataset_quality_summary.py \
   --frame-quality reports/frame-quality.json \
   --reconciliation reports/manifest-coco-reconciliation.json \
   --split-duplicates reports/cross-split-duplicates.json \
-  --split-leakage reports/recurvo-split-leakage.json \\
+  --split-leakage reports/recurvo-split-leakage.json \
   --checklist reports/checklist-validation.json \
   --json-out reports/dataset-quality-summary.json
 ```
