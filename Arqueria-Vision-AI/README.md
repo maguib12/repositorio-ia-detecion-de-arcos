@@ -135,3 +135,21 @@ python scripts/dataset_quality_summary.py \
 ```
 
 Los informes son opcionales para permitir ejecuciones parciales, pero un control omitido se marca como no verificado cuando corresponde. Una discrepancia manifiesto–COCO, duplicados exactos entre particiones o errores del checklist bloquean el estado consolidado. Los candidatos perceptuales, avisos geométricos y señales de desenfoque/exposición quedan como advertencias para revisión. El estado READY no certifica la corrección visual de las cajas ni sustituye la revisión experta.
+
+## Congelar snapshot reproducible antes de entrenar
+
+Después de aprobar y validar las particiones, genera una huella inmutable del manifiesto, las imágenes, los COCO y los contratos/configuraciones:
+
+```bash
+python scripts/freeze_training_snapshot.py \
+  --root . \
+  --manifest datasets/manifest.csv \
+  --classes configs/classes.json \
+  --profiles configs/archery-component-profiles.json \
+  --export-contract configs/export-contract.json \
+  --split-coco train=datasets/annotations/instances_train.json \
+  --split-coco val=datasets/annotations/instances_val.json \
+  --json-out reports/training-snapshot.json
+```
+
+El gate exige filas aprobadas, rutas existentes y seguras, correspondencia manifiesto–COCO, cobertura completa de imágenes COCO y separación por vídeo/sesión. Calcula SHA-256 de cada imagen, de los COCO, del manifiesto y de las configuraciones. No copia vídeos ni imágenes y no sustituye la inspección visual de las anotaciones. Ejecutarlo antes de cada entrenamiento y conservar el JSON junto al registro de configuración y métricas.
