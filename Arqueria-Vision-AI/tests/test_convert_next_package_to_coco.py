@@ -43,6 +43,8 @@ class NextPackageConversionTests(unittest.TestCase):
                 "manifest": {"assetCount": 1, "annotationCount": 1},
                 "missingAssets": []
             }
+            package["annotations"][0]["sourceVideo"] = {"id": "sha256:" + "c" * 64,
+                "sha256": "c" * 64, "mimeType": "video/mp4", "size": 2048, "durationMs": 9000}
             source.write_text(json.dumps(package), encoding="utf-8")
             report = convert_package(source, output)
             self.assertEqual(report["status"], "draft_not_training_ready")
@@ -53,7 +55,10 @@ class NextPackageConversionTests(unittest.TestCase):
                 self.assertEqual(coco["annotations"][0]["category_id"], 1)
                 self.assertEqual(coco["images"][0]["frame_sha256"], hashlib.sha256(b"\xff\xd8\xff\xd9").hexdigest())
                 self.assertEqual(len(keypoints), 1)
-                self.assertIsNone(coco["images"][0]["source_video_id"])
+                self.assertEqual(coco["images"][0]["source_video_id"], "sha256:" + "c" * 64)
+                self.assertEqual(coco["images"][0]["source_sha256"], "c" * 64)
+                manifest = archive.read("dataset-manifest.csv").decode("utf-8")
+                self.assertIn("source_video_id,session-1", manifest)
                 self.assertIn("images/recurvo_frame_000001.jpg", archive.namelist())
 
 
