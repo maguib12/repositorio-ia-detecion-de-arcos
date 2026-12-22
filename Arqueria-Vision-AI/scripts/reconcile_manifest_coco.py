@@ -40,6 +40,18 @@ def reconcile(manifest_path, dataset_root, images_root=None, check_files=False):
             row["_line"] = line
             rows.append(row)
 
+    # A frame must have one manifest identity; duplicate rows make provenance ambiguous.
+    frame_lines = {}
+    for row in rows:
+        frame_id = row.get("frame_id", "").strip()
+        if frame_id:
+            frame_lines.setdefault(frame_id, []).append(row["_line"])
+    duplicate_frames = {frame: lines for frame, lines in frame_lines.items() if len(lines) > 1}
+    for frame_id, lines in duplicate_frames.items():
+        for line in lines:
+            unmatched.append({"line": line, "frame_id": frame_id,
+                              "reason": "duplicate frame_id in manifest"})
+
     # Load each referenced COCO file once. Quarantine rows may legitimately be unannotated.
     for row in rows:
         split = row.get("split", "").strip().lower()
@@ -75,20 +87,32 @@ def reconcile(manifest_path, dataset_root, images_root=None, check_files=False):
                 else:
                     by_id = {}
                     duplicate_ids = set()
+                    invalid_image_ids = []
                     for item in images:
-                        if not isinstance(item, dict) or not isinstance(item.get("id"), int):
+                        if not isinstance(item, dict):
+                            invalid_image_ids.append({"reason": "COCO image entry is not an object"})
                             continue
-                        ident = item["id"]
+                        ident = item.get("id")
+                        if isinstance(ident, bool) or not isinstance(ident, int):
+                            invalid_image_ids.append({"id": ident, "reason": "COCO image id must be an integer; booleans are invalid"})
+                            continue
                         if ident in by_id:
                             duplicate_ids.add(ident)
                         by_id[ident] = item
                     loaded[key] = {"error": None, "images": by_id,
                                    "duplicate_ids": sorted(duplicate_ids),
+                                   "invalid_image_ids": invalid_image_ids,
                                    "all_images": images}
         coco = loaded[key]
         if coco["error"]:
             unmatched.append({"line": row["_line"], "frame_id": row.get("frame_id", ""),
                               "annotation_file": raw_file, "reason": "cannot load COCO: " + coco["error"]})
+            continue
+        if coco.get("invalid_image_ids"):
+            unmatched.append({"line": row["_line"], "frame_id": row.get("frame_id", ""),
+                              "annotation_file": raw_file,
+                              "reason": "COCO contains invalid image IDs: " +
+                              "; ".join(item["reason"] for item in coco["invalid_image_ids"][:5])})
             continue
         if image_id in coco.get("duplicate_ids", []):
             unmatched.append({"line": row["_line"], "frame_id": row.get("frame_id", ""),
@@ -148,7 +172,8 @@ def reconcile(manifest_path, dataset_root, images_root=None, check_files=False):
         if coco.get("error"):
             continue
         for image in coco.get("all_images", []):
-            if not isinstance(image, dict) or not isinstance(image.get("id"), int):
+            if (not isinstance(image, dict) or isinstance(image.get("id"), bool)
+                    or not isinstance(image.get("id"), int)):
                 continue
             if (key, image["id"]) not in referenced:
                 orphan_images.append({"annotation_file": str(Path(key).relative_to(root))
