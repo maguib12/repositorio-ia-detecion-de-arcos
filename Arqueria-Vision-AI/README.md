@@ -164,3 +164,20 @@ El informe de preparación también valida la coherencia entre `configs/classes.
 - No se remapean IDs por posición ni se corrigen automáticamente nombres: cualquier diferencia bloquea el informe para evitar entrenar con etiquetas ambiguas.
 
 Esta validación comprueba la consistencia estructural del contrato; no demuestra que la taxonomía sea biomecánicamente completa ni que las anotaciones reales sean correctas. La taxonomía inicial sigue pendiente de aprobación experta y conciliación con los datos reales.
+## Asignación determinista de particiones por video
+
+El conversor genera un manifiesto en `quarantine`. Para crear particiones de entrenamiento, validación y prueba, primero separar recurvo y compuesto y ejecutar el asignador por perfil:
+
+```bash
+python scripts/assign_video_splits.py \
+  --input datasets/recurvo/dataset-manifest.csv \
+  --output datasets/recurvo/dataset-manifest-split.csv \
+  --profile recurvo
+
+python scripts/assign_video_splits.py \
+  --input datasets/compuesto/dataset-manifest.csv \
+  --output datasets/compuesto/dataset-manifest-split.csv \
+  --profile compuesto
+```
+
+El asignador exige SHA-256 válido y coincidente con `source_video_id` en todas las filas, requiere al menos tres videos distintos y mantiene todos los fotogramas de un mismo video en una sola partición. La asignación es determinista y escribe un archivo nuevo; no modifica el manifiesto de entrada. Los registros sin procedencia verificada se rechazan y deben permanecer en cuarentena para revisión. Con pocos videos, las proporciones pueden diferir de 70/15/15; no se debe interpretar una partición pequeña como evaluación estadísticamente suficiente. Ejecutar después `check_split_leakage.py` y la auditoría de duplicados entre particiones.
