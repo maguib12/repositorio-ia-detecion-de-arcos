@@ -17,7 +17,7 @@ class NextPackageValidationTests(unittest.TestCase):
             "classes": ["string", "upperLimb", "lowerLimb", "riser", "grip", "arrow",
                         "arrowRest", "nockingPoint", "stabilizer", "longStabilizer",
                         "sideStabilizer", "sight", "clicker", "plunger", "fingerTab", "stringServing"],
-            "assets": [{"id": "img1", "dataUrl": "data:image/jpeg;base64," + base64.b64encode(b"fake").decode()}],
+            "assets": [{"id": "img1", "dataUrl": "data:image/jpeg;base64," + base64.b64encode(b"\xff\xd8\xff\xd9").decode()}],
             "annotations": [{
                 "id": "ann1", "bow": "recurvo", "athleteId": "a1", "sequenceId": "s1",
                 "frameIndex": 0, "timestampMs": 0, "view": "frontal",
@@ -53,6 +53,25 @@ class NextPackageValidationTests(unittest.TestCase):
     def test_rejects_box_outside_normalized_bounds(self):
         self.data["annotations"][0]["objects"][0]["box"]["x2"] = 1.2
         self.assertFalse(self.run_validation()["ready_for_conversion"])
+
+
+    def test_rejects_null_review_without_crashing(self):
+        self.data["annotations"][0]["review"] = None
+        report = self.run_validation()
+        self.assertFalse(report["ready_for_conversion"])
+        self.assertTrue(any("human-approved" in error for error in report["errors"]))
+
+    def test_handles_null_manifest_without_crashing(self):
+        self.data["manifest"] = None
+        report = self.run_validation()
+        self.assertTrue(report["ready_for_conversion"], report["errors"])
+        self.assertTrue(any("manifest is missing" in warning for warning in report["warnings"]))
+
+    def test_rejects_base64_that_is_not_an_image(self):
+        self.data["assets"][0]["dataUrl"] = "data:image/jpeg;base64," + base64.b64encode(b"fake").decode()
+        report = self.run_validation()
+        self.assertFalse(report["ready_for_conversion"])
+        self.assertTrue(any("bytes do not match" in error for error in report["errors"]))
 
     def test_rejects_wrong_taxonomy(self):
         self.data["classes"][0] = "bow"
