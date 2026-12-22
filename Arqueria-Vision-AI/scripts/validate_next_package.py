@@ -2,6 +2,7 @@
 """Validate an Arqueria Vision Next v2 training package without converting it."""
 import argparse
 import base64
+import binascii
 import json
 import re
 from pathlib import Path
@@ -68,9 +69,14 @@ def validate_package(path):
             continue
         try:
             raw = base64.b64decode(match.group(2), validate=True)
-            if not raw:
-                errors.append(f"Asset {ident} is empty.")
-        except (ValueError, base64.binascii.Error):
+            signatures = {
+                "jpeg": raw.startswith(b"\\xff\\xd8\\xff"),
+                "png": raw.startswith(b"\\x89PNG\\r\\n\\x1a\\n"),
+                "webp": len(raw) >= 12 and raw.startswith(b"RIFF") and raw[8:12] == b"WEBP",
+            }
+            if not raw or not signatures.get(match.group(1), False):
+                errors.append(f"Asset {ident} bytes do not match declared image format.")
+        except (ValueError, binascii.Error):
             errors.append(f"Asset {ident} contains invalid Base64.")
     annotation_ids = set()
     for index, ann in enumerate(annotations):
@@ -84,7 +90,7 @@ def validate_package(path):
         annotation_ids.add(ident)
         if ann.get("bow") != bow:
             errors.append(f"{prefix} modality differs from package modality.")
-        if ann.get("review", {}).get("status") != "approved":
+        review = ann.get("review")\n        if not isinstance(review, dict) or review.get("status") != "approved":
             errors.append(f"{prefix} is not human-approved.")
         image = ann.get("image") if isinstance(ann.get("image"), dict) else {}
         asset_id = image.get("assetId")
