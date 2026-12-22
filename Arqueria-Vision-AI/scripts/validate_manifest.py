@@ -42,7 +42,10 @@ def validate_manifest(manifest_path, dataset_root, check_files=False):
             def fail(message):
                 errors.append(f"CSV line {line}: {message}")
 
+            split_value = row.get("split", "").strip().lower()
             for col in REQUIRED:
+                if col in {"annotation_file", "annotation_image_id"} and split_value == "quarantine":
+                    continue
                 if row.get(col) is None or not row[col].strip():
                     fail(f"empty required value in '{col}'.")
 
@@ -80,6 +83,9 @@ def validate_manifest(manifest_path, dataset_root, check_files=False):
             digest = row.get("source_sha256", "").strip().lower()
             if digest and not re.fullmatch(r"[0-9a-f]{64}", digest):
                 fail("'source_sha256' must be a 64-character SHA-256 hex digest.")
+            frame_digest = row.get("frame_sha256", "").strip().lower()
+            if frame_digest and not re.fullmatch(r"[0-9a-f]{64}", frame_digest):
+                fail("'frame_sha256' must be a 64-character SHA-256 hex digest.")
 
             for col in ("image_path", "annotation_file"):
                 value = row.get(col, "").strip()

@@ -60,6 +60,17 @@ class ManifestTests(unittest.TestCase):
         errors = validate_manifest(self.csv_path, self.root, check_files=True)
         self.assertTrue(any("file does not exist" in e for e in errors))
 
+    def test_quarantine_row_can_wait_for_annotation(self):
+        row = dict(self.row, split="quarantine", annotation_file="", annotation_image_id="",
+                   review_status="pending")
+        self.write([row])
+        self.assertEqual(validate_manifest(self.csv_path, self.root), [])
+
+    def test_rejects_invalid_frame_digest_when_present(self):
+        row = dict(self.row, frame_sha256="invalid")
+        self.write([row], fields=list(self.row) + ["frame_sha256"])
+        self.assertTrue(any("frame_sha256" in e for e in validate_manifest(self.csv_path, self.root)))
+
 
 if __name__ == "__main__":
     unittest.main()
