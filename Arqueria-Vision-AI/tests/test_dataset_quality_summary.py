@@ -14,6 +14,15 @@ class DatasetQualitySummaryTests(unittest.TestCase):
         self.assertEqual(report["summary"]["blockers"], 1)
         self.assertEqual(report["summary"]["warnings"], 1)
 
+    def test_video_or_session_leakage_blocks(self):
+        report = build_summary(split_leakage={
+            "groups": {"source_video_id": 4, "session_id": 2},
+            "leaked_groups": {"source_video_id": {}, "session_id": {"session-A": ["train", "val"]}},
+            "total_leaked_groups": 1})
+        self.assertEqual(report["status"], "BLOCKED")
+        self.assertEqual(report["metrics"]["split_leakage"]["total_leaked_groups"], 1)
+        self.assertIn("video_session_split_leakage", {x["code"] for x in report["issues"]})
+
     def test_perceptual_candidates_are_warnings(self):
         report = build_summary(split_duplicates={
             "exact_cross_split_pairs": 0, "perceptual_cross_split_candidates": 3})
