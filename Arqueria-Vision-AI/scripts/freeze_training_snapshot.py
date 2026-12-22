@@ -122,6 +122,9 @@ def build_snapshot(root, manifest, classes, profiles, export_contract, split_coc
                 image_id = int(row["annotation_image_id"])
             except ValueError as exc:
                 raise ValueError(f"CSV line {line}: invalid annotation_image_id") from exc
+            if image_id in manifest_image_ids[split]:
+                raise ValueError(f"CSV line {line}: duplicate manifest reference to {split} image_id {image_id}")
+            manifest_image_ids[split].add(image_id)
             image = coco_index[split].get(image_id)
             if image is None:
                 raise ValueError(f"CSV line {line}: COCO image_id {image_id} not found")
