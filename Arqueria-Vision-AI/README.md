@@ -72,3 +72,19 @@ No subir aquí videos originales, rostros, nombres de arqueros ni material priva
 - [ ] Entrenar primera línea base.
 - [ ] Evaluar y exportar ONNX.
 - [ ] Integrar modelo en Arquería Visión Next.
+
+## Conciliación manifiesto–COCO
+
+Después de validar el manifiesto, se puede comprobar que cada fila anotada apunta al registro de imagen correcto dentro del COCO:
+
+```bash
+python scripts/reconcile_manifest_coco.py \
+  --manifest datasets/manifest.csv \
+  --root datasets \
+  --check-files \
+  --json-out reports/manifest-coco-reconciliation.json
+```
+
+El control verifica que el `annotation_file` pueda leerse, que `annotation_image_id` exista y que el `file_name` COCO resuelva al mismo archivo que `image_path` en el manifiesto. También informa imágenes COCO sin referencia desde el manifiesto. Las filas `quarantine` pueden permanecer sin anotación.
+
+La comparación SHA-256 del fotograma solo se realiza si el manifiesto y el registro COCO contienen ambos el hash. Una correspondencia estructural no certifica que las cajas estén visualmente bien dibujadas; se mantiene la revisión visual como control separado.
