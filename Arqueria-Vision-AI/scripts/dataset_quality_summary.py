@@ -15,7 +15,7 @@ def _load(path, label):
 
 
 def build_summary(readiness=None, annotation_quality=None, frame_quality=None,
-                  reconciliation=None, split_duplicates=None, checklist=None):
+                  reconciliation=None, split_duplicates=None, split_leakage=None, checklist=None):
     blockers, warnings, metrics, sources = [], [], {}, {}
 
     if readiness is not None:
@@ -102,6 +102,23 @@ def build_summary(readiness=None, annotation_quality=None, frame_quality=None,
             warnings.append({"source": "split_duplicates", "code": "perceptual_duplicate_candidates",
                              "message": f"{perceptual} perceptual duplicate candidate(s) need manual review."})
 
+    if split_leakage is not None:
+        sources["split_leakage"] = True
+        leaked_groups = split_leakage.get("leaked_groups", {})
+        leaked_total = split_leakage.get("total_leaked_groups",
+                                          sum(len(groups) for groups in leaked_groups.values()
+                                              if isinstance(groups, dict)))
+        metrics["split_leakage"] = {
+            "groups": split_leakage.get("groups", {}),
+            "total_leaked_groups": leaked_total,
+        }
+        if leaked_total:
+            blockers.append({"source": "split_leakage", "code": "video_session_split_leakage",
+                             "message": f"{leaked_total} video/session group(s) cross dataset splits."})
+    else:
+        warnings.append({"source": "split_leakage", "code": "report_not_supplied",
+                         "message": "Video/session leakage report was not supplied; split isolation is unverified."})
+
     if checklist is not None:
         sources["checklist"] = True
         count = checklist.get("issue_count", len(checklist.get("issues", [])))
@@ -131,7 +148,7 @@ def build_summary(readiness=None, annotation_quality=None, frame_quality=None,
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("readiness", "annotation-quality", "frame-quality",
-                   "reconciliation", "split-duplicates", "checklist"):
+                   "reconciliation", "split-duplicates", "split-leakage", "checklist"):
         parser.add_argument("--" + option, type=Path)
     parser.add_argument("--json-out", type=Path, required=True)
     args = parser.parse_args()
@@ -142,6 +159,7 @@ def main():
             _load(args.frame_quality, "frame-quality"),
             _load(args.reconciliation, "reconciliation"),
             _load(args.split_duplicates, "split-duplicates"),
+            _load(args.split_leakage, "split-leakage"),
             _load(args.checklist, "checklist"),
         )
     except (OSError, UnicodeError, json.JSONDecodeError, ValueError, TypeError) as exc:

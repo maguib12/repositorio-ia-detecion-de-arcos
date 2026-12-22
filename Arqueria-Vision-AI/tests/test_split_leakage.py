@@ -16,34 +16,35 @@ class SplitLeakageTests(unittest.TestCase):
 
     def write_rows(self, rows):
         with self.path.open("w", newline="", encoding="utf-8") as handle:
-            writer = csv.DictWriter(handle, fieldnames=["source_video_id", "split"])
+            writer = csv.DictWriter(handle, fieldnames=["source_video_id", "session_id", "split"])
             writer.writeheader()
             writer.writerows(rows)
 
     def test_clean_grouped_splits(self):
         self.write_rows([
-            {"source_video_id": "video-a", "split": "train"},
-            {"source_video_id": "video-b", "split": "val"},
+            {"source_video_id": "video-a", "session_id": "session-a", "split": "train"},
+            {"source_video_id": "video-b", "session_id": "session-b", "split": "val"},
         ])
-        groups, leaked = audit_manifest(self.path)
-        self.assertEqual(len(groups), 2)
-        self.assertEqual(leaked, {})
+        findings = audit_manifest(self.path)
+        self.assertEqual(len(findings["source_video_id"]["groups"]), 2)
+        self.assertEqual(findings["source_video_id"]["leaked"], {})
+        self.assertEqual(findings["session_id"]["leaked"], {})
 
     def test_detects_video_in_multiple_splits(self):
         self.write_rows([
-            {"source_video_id": "video-a", "split": "train"},
-            {"source_video_id": "video-a", "split": "test"},
+            {"source_video_id": "video-a", "session_id": "session-a", "split": "train"},
+            {"source_video_id": "video-a", "session_id": "session-b", "split": "test"},
         ])
-        _, leaked = audit_manifest(self.path)
-        self.assertEqual(leaked, {"video-a": {"train", "test"}})
+        findings = audit_manifest(self.path)
+        self.assertEqual(findings["source_video_id"]["leaked"], {"video-a": {"train", "test"}})
 
     def test_rejects_empty_values(self):
-        self.write_rows([{"source_video_id": "", "split": "train"}])
-        with self.assertRaisesRegex(ValueError, "Empty group or split"):
+        self.write_rows([{"source_video_id": "", "session_id": "session-a", "split": "train"}])
+        with self.assertRaisesRegex(ValueError, "Empty source_video_id"):
             audit_manifest(self.path)
 
     def test_rejects_missing_columns(self):
-        self.path.write_text("video,partition\\na,train\\n", encoding="utf-8")
+        self.path.write_text("video,partition\na,train\n", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "Manifest must contain columns"):
             audit_manifest(self.path)
 

@@ -1,0 +1,118 @@
+import base64
+import json
+import hashlib
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+from scripts.convert_next_package_to_coco import convert_package
+
+
+class NextPackageConversionTests(unittest.TestCase):
+    def test_converts_boxes_to_pixel_coco_and_keeps_keypoints_auxiliary(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source, output = root / "package.json", root / "draft.zip"
+            package = {
+                "format": "arqueria-vision-equipment-annotations",
+                "formatVersion": 2,
+                "bow": "recurvo",
+                "partition": "quarantine",
+                "splitUnit": "external-video-session",
+                "classes": ["string", "upperLimb", "lowerLimb", "riser", "grip", "arrow",
+                            "arrowRest", "nockingPoint", "stabilizer", "longStabilizer",
+                            "sideStabilizer", "sight", "clicker", "plunger", "fingerTab", "stringServing"],
+                "assets": [{"id": "img1", "dataUrl": "data:image/jpeg;base64," +
+                            base64.b64encode(b"\xff\xd8\xff\xd9").decode()}],
+                "annotations": [{
+                    "id": "ann1", "bow": "recurvo", "athleteId": "athlete-1",
+                    "sequenceId": "session-1", "frameIndex": 3, "timestampMs": 125,
+                    "view": "frontal",
+                    "image": {"assetId": "img1", "assetIncluded": True, "width": 100, "height": 80},
+                    "review": {"status": "approved"},
+                    "objects": [{
+                        "id": "obj1", "class": "string",
+                        "box": {"x1": 0.1, "y1": 0.2, "x2": 0.8, "y2": 0.9},
+                        "keypoints": [
+                            {"name": "top", "x": 0.2, "y": 0.2, "visibility": "visible"},
+                            {"name": "bottom", "x": 0.7, "y": 0.8, "visibility": "visible"}
+                        ]
+                    }]
+                }],
+                "manifest": {"assetCount": 1, "annotationCount": 1},
+                "missingAssets": []
+            }
+            package["annotations"][0]["sourceVideo"] = {"id": "sha256:" + "c" * 64,
+                "sha256": "c" * 64, "mimeType": "video/mp4", "size": 2048, "durationMs": 9000}
+            source.write_text(json.dumps(package), encoding="utf-8")
+            report = convert_package(source, output)
+            self.assertEqual(report["status"], "draft_not_training_ready")
+            with zipfile.ZipFile(output) as archive:
+                coco = json.loads(archive.read("annotations/instances_draft.json"))
+                keypoints = json.loads(archive.read("annotations/keypoints_auxiliary.json"))
+                self.assertEqual(coco["annotations"][0]["bbox"], [10.0, 16.0, 70.0, 56.0])
+                self.assertEqual(coco["annotations"][0]["category_id"], 1)
+                self.assertEqual(coco["images"][0]["frame_sha256"], hashlib.sha256(b"\xff\xd8\xff\xd9").hexdigest())
+                self.assertEqual(len(keypoints), 1)
+                self.assertEqual(coco["images"][0]["source_video_id"], "sha256:" + "c" * 64)
+                self.assertEqual(coco["images"][0]["source_sha256"], "c" * 64)
+                manifest = archive.read("dataset-manifest.csv").decode("utf-8")
+                self.assertIn("sha256:" + "c" * 64 + ",session-1", manifest)
+                self.assertIn("images/recurvo_frame_000001.jpg", archive.namelist())
+
+
+    def test_rejects_reused_asset_with_inconsistent_dimensions(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source, output = root / "package.json", root / "draft.zip"
+            package = {
+                "format": "arqueria-vision-equipment-annotations",
+                "formatVersion": 2, "bow": "recurvo", "partition": "quarantine",
+                "splitUnit": "external-video-session",
+                "classes": ["string", "upperLimb", "lowerLimb", "riser", "grip", "arrow",
+                            "arrowRest", "nockingPoint", "stabilizer", "longStabilizer",
+                            "sideStabilizer", "sight", "clicker", "plunger", "fingerTab", "stringServing"],
+                "assets": [{"id": "img1", "dataUrl": "data:image/jpeg;base64," +
+                            base64.b64encode(b"\xff\xd8\xff\xd9").decode()}],
+                "annotations": [{
+                    "id": "ann1", "bow": "recurvo", "athleteId": "athlete-1",
+                    "sequenceId": "session-1", "frameIndex": 3, "timestampMs": 125,
+                    "view": "frontal",
+                    "image": {"assetId": "img1", "assetIncluded": True, "width": 100, "height": 80},
+                    "review": {"status": "approved"},
+                    "objects": [{"id": "obj1", "class": "string",
+                        "box": {"x1": 0.1, "y1": 0.2, "x2": 0.8, "y2": 0.9},
+                        "keypoints": [
+                            {"name": "top", "x": 0.2, "y": 0.2, "visibility": "visible"},
+                            {"name": "bottom", "x": 0.7, "y": 0.8, "visibility": "visible"}]}]
+                }, {
+                    "id": "ann2", "bow": "recurvo", "athleteId": "athlete-1",
+                    "sequenceId": "session-1", "frameIndex": 3, "timestampMs": 125,
+                    "view": "frontal",
+                    "image": {"assetId": "img1", "assetIncluded": True, "width": 200, "height": 80},
+                    "review": {"status": "approved"}, "objects": [{"id": "obj2", "class": "string",
+                        "box": {"x1": 0.1, "y1": 0.2, "x2": 0.8, "y2": 0.9},
+                        "keypoints": [
+                            {"name": "top", "x": 0.2, "y": 0.2, "visibility": "visible"},
+                            {"name": "bottom", "x": 0.7, "y": 0.8, "visibility": "visible"}]}]
+                }],
+                "manifest": {"assetCount": 1, "annotationCount": 2}, "missingAssets": []
+            }
+            source.write_text(json.dumps(package), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Inconsistent image dimensions"):
+                convert_package(source, output)
+            self.assertFalse(output.exists())
+
+    def test_rejects_unvalidated_package(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source, output = root / "bad.json", root / "out.zip"
+            source.write_text(json.dumps({"format": "wrong"}), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                convert_package(source, output)
+            self.assertFalse(output.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

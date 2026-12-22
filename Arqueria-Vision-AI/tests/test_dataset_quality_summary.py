@@ -12,7 +12,16 @@ class DatasetQualitySummaryTests(unittest.TestCase):
                               "perceptual_cross_split_candidates": 2})
         self.assertEqual(report["status"], "BLOCKED")
         self.assertEqual(report["summary"]["blockers"], 1)
-        self.assertEqual(report["summary"]["warnings"], 1)
+        self.assertEqual(report["summary"]["warnings"], 2)
+
+    def test_video_or_session_leakage_blocks(self):
+        report = build_summary(split_leakage={
+            "groups": {"source_video_id": 4, "session_id": 2},
+            "leaked_groups": {"source_video_id": {}, "session_id": {"session-A": ["train", "val"]}},
+            "total_leaked_groups": 1})
+        self.assertEqual(report["status"], "BLOCKED")
+        self.assertEqual(report["metrics"]["split_leakage"]["total_leaked_groups"], 1)
+        self.assertIn("video_session_split_leakage", {x["code"] for x in report["issues"]})
 
     def test_perceptual_candidates_are_warnings(self):
         report = build_summary(split_duplicates={
@@ -30,6 +39,11 @@ class DatasetQualitySummaryTests(unittest.TestCase):
         report = build_summary()
         self.assertEqual(report["status"], "READY_WITH_WARNINGS")
         self.assertIn("report_not_supplied", {x["code"] for x in report["issues"]})
+
+    def test_missing_split_leakage_report_is_unverified(self):
+        report = build_summary()
+        self.assertIn("report_not_supplied", {x["code"] for x in report["issues"]})
+        self.assertIn("split_leakage", {x["source"] for x in report["issues"]})
 
     def test_readiness_blocker_propagates(self):
         report = build_summary(readiness={
