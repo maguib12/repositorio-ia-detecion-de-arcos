@@ -103,6 +103,8 @@ def build_snapshot(root, manifest, classes, profiles, export_contract, split_coc
             video, source_hash = row["source_video_id"].strip(), row["source_sha256"].strip().lower()
             if len(source_hash) != 64 or any(ch not in "0123456789abcdef" for ch in source_hash):
                 raise ValueError(f"CSV line {line}: invalid source_sha256")
+            if video != f"sha256:{source_hash}":
+                raise ValueError(f"CSV line {line}: source_video_id does not match source_sha256")
             if video in video_hashes and video_hashes[video] != source_hash:
                 raise ValueError(f"CSV line {line}: source_video_id maps to multiple source hashes")
             if source_hash in hash_videos and hash_videos[source_hash] != video:
