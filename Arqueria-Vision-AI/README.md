@@ -88,3 +88,17 @@ python scripts/reconcile_manifest_coco.py \
 El control verifica que el `annotation_file` pueda leerse, que `annotation_image_id` exista y que el `file_name` COCO resuelva al mismo archivo que `image_path` en el manifiesto. También informa imágenes COCO sin referencia desde el manifiesto. Las filas `quarantine` pueden permanecer sin anotación.
 
 La comparación SHA-256 del fotograma solo se realiza si el manifiesto y el registro COCO contienen ambos el hash. Una correspondencia estructural no certifica que las cajas estén visualmente bien dibujadas; se mantiene la revisión visual como control separado.
+
+## Duplicados entre particiones
+
+Para detectar fotogramas repetidos o visualmente muy parecidos entre `train`, `val` y `test`:
+
+```bash
+python scripts/audit_split_duplicates.py \
+  --manifest datasets/manifest.csv \
+  --dataset-root datasets \
+  --distance-threshold 4 \
+  --json-out reports/cross-split-duplicates.json
+```
+
+El informe separa coincidencias SHA-256 exactas de candidatos perceptuales dHash. Solo compara pares que pertenecen a particiones distintas; los registros `quarantine` quedan fuera. Un candidato perceptual requiere revisión manual y no provoca eliminación ni reasignación automática. Ejecutar además `check_split_leakage.py` para verificar que un mismo vídeo o sesión no esté distribuido entre particiones.
