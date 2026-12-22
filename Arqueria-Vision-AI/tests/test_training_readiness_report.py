@@ -32,7 +32,8 @@ class TrainingReadinessReportTests(unittest.TestCase):
             "annotations": [
                 {"id": ident * 10, "image_id": ident, "category_id": 0},
                 {"id": ident * 10 + 1, "image_id": ident, "category_id": 1}],
-            "info": {"component_checklist": [
+            "info": {"frame_profiles": [{"frame_id": frame, "profile": "recurve"}],
+                     "component_checklist": [
                 {"frame_id": frame, "profile": "recurve", "class_name": "bow",
                  "status": "visible", "reason": "", "reviewed": True},
                 {"frame_id": frame, "profile": "recurve", "class_name": "string",
@@ -185,6 +186,39 @@ class TrainingReadinessReportTests(unittest.TestCase):
         report = self.run_report()
         self.assertFalse(report["ready"])
         self.assertIn("duplicate_or_invalid_image_ids", {i["code"] for i in report["issues"]})
+
+    def test_missing_authoritative_frame_profile_blocks(self):
+        data = json.loads(self.train.read_text(encoding="utf-8"))
+        data["info"]["frame_profiles"] = []
+        self.train.write_text(json.dumps(data), encoding="utf-8")
+        report = self.run_report()
+        self.assertIn("frame_profile_missing", {i["code"] for i in report["issues"]})
+
+    def test_checklist_profile_must_match_authoritative_profile(self):
+        data = json.loads(self.train.read_text(encoding="utf-8"))
+        data["info"]["frame_profiles"] = [{"frame_id": "f-train", "profile": "recurve"}]
+        data["info"]["component_checklist"][0]["profile"] = "compound"
+        self.train.write_text(json.dumps(data), encoding="utf-8")
+        report = self.run_report()
+        self.assertIn("checklist_profile_mismatch", {i["code"] for i in report["issues"]})
+
+    def test_duplicate_authoritative_frame_profile_blocks(self):
+        data = json.loads(self.train.read_text(encoding="utf-8"))
+        data["info"]["frame_profiles"] = [
+            {"frame_id": "f-train", "profile": "recurve"},
+            {"frame_id": "f-train", "profile": "recurve"}]
+        self.train.write_text(json.dumps(data), encoding="utf-8")
+        report = self.run_report()
+        self.assertIn("frame_profile_duplicate", {i["code"] for i in report["issues"]})
+
+    def test_not_applicable_status_must_match_profile_requirement(self):
+        data = json.loads(self.train.read_text(encoding="utf-8"))
+        data["info"]["frame_profiles"] = [{"frame_id": "f-train", "profile": "recurve"}]
+        data["info"]["component_checklist"][0]["status"] = "not_applicable"
+        data["info"]["component_checklist"][0]["reason"] = "No corresponde"
+        self.train.write_text(json.dumps(data), encoding="utf-8")
+        report = self.run_report()
+        self.assertIn("checklist_applicability_mismatch", {i["code"] for i in report["issues"]})
 
 
 if __name__ == "__main__":

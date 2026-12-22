@@ -154,7 +154,46 @@ def build_report(classes_path, profiles_path, split_coco, warn_below=5,
             issues.append({"level": "BLOCKER", "code": "checklist_invalid",
                            "message": f"{split}: info.component_checklist must be a list"})
         else:
-            image_frame = {im.get("frame_id"): im.get("id") for im in images if isinstance(im, dict)}
+            image_frame = {}
+            invalid_frames = False
+            for im in images:
+                if not isinstance(im, dict):
+                    invalid_frames = True
+                    continue
+                frame = im.get("frame_id")
+                if not isinstance(frame, str) or not frame.strip() or frame in image_frame:
+                    invalid_frames = True
+                    continue
+                image_frame[frame] = im.get("id")
+            if invalid_frames:
+                issues.append({"level": "BLOCKER", "code": "frame_id_invalid_or_duplicate",
+                               "message": f"{split}: images must have unique non-empty frame_id strings"})
+            frame_profiles = data.get("info", {}).get("frame_profiles")
+            authoritative = {}
+            if not isinstance(frame_profiles, list):
+                issues.append({"level": "BLOCKER", "code": "frame_profiles_missing_or_invalid",
+                               "message": f"{split}: info.frame_profiles must be a list with one profile per image"})
+            else:
+                for entry in frame_profiles:
+                    if not isinstance(entry, dict):
+                        issues.append({"level": "BLOCKER", "code": "frame_profile_entry_invalid",
+                                       "message": f"{split}: frame_profiles entries must be objects"})
+                        continue
+                    frame, profile = entry.get("frame_id"), entry.get("profile")
+                    if (not isinstance(frame, str) or not frame.strip() or frame not in image_frame
+                            or not isinstance(profile, str) or profile not in profiles):
+                        issues.append({"level": "BLOCKER", "code": "frame_profile_reference_invalid",
+                                       "message": f"{split}: invalid frame/profile assignment {entry}"})
+                        continue
+                    if frame in authoritative:
+                        issues.append({"level": "BLOCKER", "code": "frame_profile_duplicate",
+                                       "message": f"{split}: frame {frame} has more than one profile assignment"})
+                        continue
+                    authoritative[frame] = profile
+                for frame in image_frame:
+                    if frame not in authoritative:
+                        issues.append({"level": "BLOCKER", "code": "frame_profile_missing",
+                                       "message": f"{split}: frame {frame} has no authoritative profile"})
             seen = set()
             for row in checklist:
                 if not isinstance(row, dict):
@@ -166,6 +205,10 @@ def build_report(classes_path, profiles_path, split_coco, warn_below=5,
                     continue
                 seen.add(key)
                 frame_id, profile, name = key
+                if frame_id in authoritative and authoritative[frame_id] != profile:
+                    issues.append({"level": "BLOCKER", "code": "checklist_profile_mismatch",
+                                   "message": f"{split}: checklist profile {profile} disagrees with frame profile {authoritative[frame_id]} for {frame_id}"})
+                    continue
                 if frame_id not in image_frame or profile not in profiles:
                     issues.append({"level": "BLOCKER", "code": "checklist_reference_invalid", "message": f"{split}: invalid frame/profile in checklist row {key}"})
                     continue
@@ -184,6 +227,10 @@ def build_report(classes_path, profiles_path, split_coco, warn_below=5,
                     checklist_summary["reviewed_rows"] += 1
                 if status != "visible" and not str(row.get("reason") or "").strip():
                     issues.append({"level": "BLOCKER", "code": "checklist_reason_missing", "message": f"{split}: non-visible component lacks reason: {key}"})
+                requirement = next(c.get("required") for c in profiles[profile].get("components", []) if c.get("class_name") == name)
+                if (requirement == "not_applicable") != (status == "not_applicable"):
+                    issues.append({"level": "BLOCKER", "code": "checklist_applicability_mismatch",
+                                   "message": f"{split}: status {status} conflicts with profile requirement {requirement}: {key}"})
                 count = sum(1 for ann in annotations if isinstance(ann, dict)
                             and ann.get("image_id") == image_frame[frame_id]
                             and ann.get("category_id") == next((cid for cid, n in expected.items() if n == name), None))
@@ -191,8 +238,19 @@ def build_report(classes_path, profiles_path, split_coco, warn_below=5,
                     issues.append({"level": "BLOCKER", "code": "checklist_annotation_mismatch",
                                    "message": f"{split}: checklist and annotations disagree: {key}"})
                 checklist_profiles[profile] += 1
-            # Each exported frame/profile must contain every component in its profile.
-            pairs = {(r.get("frame_id"), r.get("profile")) for r in checklist if isinstance(r, dict)}
+            # Every image must have a complete checklist for its authoritative profile.
+            for frame_id, profile in authoritative.items():
+                expected_names = {c.get("class_name") for c in profiles[profile].get("components", [])}
+                actual_names = {r.get("class_name") for r in checklist
+                                if isinstance(r, dict) and r.get("frame_id") == frame_id and r.get("profile") == profile}
+                for missing in sorted(expected_names - actual_names):
+                    issues.append({"level": "BLOCKER", "code": "checklist_incomplete",
+                                   "message": f"{split}: {frame_id}/{profile} missing {missing}"})
+            pairs = {(r.get("frame_id"), r.get("profile")) for r in checklist
+                     if isinstance(r, dict)
+                     and r.get("frame_id") in authoritative
+                     and r.get("profile") in profiles
+                     and authoritative[r.get("frame_id")] == r.get("profile")}
             for frame_id, profile in pairs:
                 expected_names = {c.get("class_name") for c in profiles[profile].get("components", [])}
                 actual_names = {r.get("class_name") for r in checklist
