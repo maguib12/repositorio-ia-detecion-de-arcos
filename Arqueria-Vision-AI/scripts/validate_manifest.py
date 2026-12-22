@@ -106,6 +106,8 @@ def validate_manifest(manifest_path, dataset_root, check_files=False):
             digest = row.get("source_sha256", "").strip().lower()
             if digest and not re.fullmatch(r"[0-9a-f]{64}", digest):
                 fail("'source_sha256' must be a 64-character SHA-256 hex digest.")
+            elif video and digest and video != f"sha256:{digest}":
+                fail("'source_video_id' must equal 'sha256:' plus the source_sha256 digest.")
             frame_digest = row.get("frame_sha256", "").strip().lower()
             if frame_digest and not re.fullmatch(r"[0-9a-f]{64}", frame_digest):
                 fail("'frame_sha256' must be a 64-character SHA-256 hex digest.")
