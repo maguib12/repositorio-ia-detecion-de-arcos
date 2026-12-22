@@ -61,13 +61,34 @@ def validate_checklist(checklist_path, coco_path, profiles_path, classes_path, e
         for missing in sorted(expected - actual):
             issues.append({"type": "missing_checklist_row", "frame_id": row["frame_id"], "profile": row["profile"], "class_name": missing})
 
+    expected_pairs = set()
     if expected_frame_profiles_path is not None:
+        with Path(expected_frame_profiles_path).open(newline="", encoding="utf-8-sig") as stream:
+            expected_reader = csv.DictReader(stream)
+            if not expected_reader.fieldnames or not {"frame_id", "profile"}.issubset(expected_reader.fieldnames):
+                raise ValueError("expected frame profiles CSV requires frame_id,profile")
+            for line, row in enumerate(expected_reader, start=2):
+                frame, profile = row["frame_id"].strip(), row["profile"].strip()
+                if not frame or not profile:
+                    issues.append({"line": line, "type": "expected_frame_profile_empty"})
+                    continue
+                pair = (frame, profile)
+                if pair in expected_pairs:
+                    issues.append({"line": line, "type": "duplicate_expected_frame_profile", "frame_id": frame, "profile": profile})
+                    continue
+                expected_pairs.add(pair)
+                if frame not in image_ids:
+                    issues.append({"line": line, "type": "expected_unknown_frame", "frame_id": frame})
+                if profile not in profiles:
+                    issues.append({"line": line, "type": "expected_unknown_profile", "profile": profile})
+
         actual_pairs = {(r["frame_id"], r["profile"]) for r in rows}
         for frame, profile in sorted(expected_pairs - actual_pairs):
             issues.append({"type": "missing_frame_profile", "frame_id": frame, "profile": profile})
         for frame, profile in sorted(actual_pairs - expected_pairs):
             issues.append({"type": "unexpected_frame_profile", "frame_id": frame, "profile": profile})
-\n    return {"frame_count": len({r["frame_id"] for r in rows}), "checklist_rows": len(rows),
+
+    return {"frame_count": len({r["frame_id"] for r in rows}), "checklist_rows": len(rows),
             "issue_count": len(issues), "issues": issues,
             "status_counts": dict(Counter(r["status"] for r in rows)),
             "note": "A valid checklist verifies recorded visibility and annotation consistency, not visual correctness."}
