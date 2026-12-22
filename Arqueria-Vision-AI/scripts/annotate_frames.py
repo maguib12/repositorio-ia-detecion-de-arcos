@@ -141,7 +141,8 @@ def main():
     parser.add_argument("--decisions", type=Path, required=True)
     parser.add_argument("--classes", type=Path, required=True)
     parser.add_argument("--dataset-root", type=Path, required=True)
-    parser.add_argument("--profiles", type=Path, default=None)\n    parser.add_argument("--output", type=Path, default=Path("reports/annotator.html"))
+    parser.add_argument("--profiles", type=Path, default=None)
+    parser.add_argument("--output", type=Path, default=Path("reports/annotator.html"))
     args = parser.parse_args()
     try:
         frames, classes = build_annotator(args.manifest, args.decisions, args.classes,
