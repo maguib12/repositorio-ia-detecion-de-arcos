@@ -16,11 +16,41 @@ def build_report(classes_path, profiles_path, split_coco, warn_below=5,
     profiles_data = load_json(profiles_path)
     classes = classes_data.get("classes", [])
     profiles = profiles_data.get("profiles", {})
-    expected = {row["id"]: row["name"] for row in classes}
-    if not expected or len(expected) != len(classes) or len(set(expected.values())) != len(expected):
-        raise ValueError("classes.json must define unique integer IDs and names")
+    if not isinstance(classes, list) or not classes:
+        raise ValueError("classes.json must contain a non-empty classes list")
+    expected = {}
+    class_names = set()
+    for row in classes:
+        if not isinstance(row, dict):
+            raise ValueError("each configured class must be an object")
+        ident, name = row.get("id"), row.get("name")
+        if isinstance(ident, bool) or not isinstance(ident, int) or not isinstance(name, str) or not name.strip():
+            raise ValueError("classes.json must define integer IDs and non-empty names")
+        name = name.strip()
+        if ident in expected or name in class_names:
+            raise ValueError("classes.json must define unique integer IDs and names")
+        expected[ident] = name
+        class_names.add(name)
     if not isinstance(profiles, dict) or not profiles:
         raise ValueError("component profiles must contain a non-empty profiles object")
+    for profile_name, profile in profiles.items():
+        if not isinstance(profile_name, str) or not profile_name.strip() or not isinstance(profile, dict):
+            raise ValueError("each component profile must be a named object")
+        components = profile.get("components")
+        if not isinstance(components, list) or not components:
+            raise ValueError(f"profile '{profile_name}' must contain a non-empty components list")
+        seen_components = set()
+        for component in components:
+            if not isinstance(component, dict):
+                raise ValueError(f"profile '{profile_name}' contains an invalid component")
+            class_name = component.get("class_name")
+            if not isinstance(class_name, str) or class_name not in class_names:
+                raise ValueError(f"profile '{profile_name}' references unknown class '{class_name}'")
+            if class_name in seen_components:
+                raise ValueError(f"profile '{profile_name}' contains duplicate class '{class_name}'")
+            seen_components.add(class_name)
+            if component.get("required") not in {"visible_or_explain", "optional", "not_applicable"}:
+                raise ValueError(f"profile '{profile_name}' has invalid requirement for '{class_name}'")
     if not {"train", "val"}.issubset(split_coco):
         raise ValueError("Both train and val COCO splits are required")
 
@@ -42,10 +72,24 @@ def build_report(classes_path, profiles_path, split_coco, warn_below=5,
         images, annotations, categories = data.get("images"), data.get("annotations"), data.get("categories")
         if not all(isinstance(x, list) for x in (images, annotations, categories)):
             raise ValueError(f"{split}: COCO requires images, annotations and categories lists")
-        cat_map = {c.get("id"): c.get("name") for c in categories if isinstance(c, dict)}
-        if cat_map != expected:
+        cat_map = {}
+        cat_names = set()
+        invalid_categories = False
+        for category in categories:
+            if not isinstance(category, dict):
+                invalid_categories = True
+                continue
+            ident, name = category.get("id"), category.get("name")
+            if (isinstance(ident, bool) or not isinstance(ident, int)
+                    or not isinstance(name, str) or not name.strip()
+                    or ident in cat_map or name.strip() in cat_names):
+                invalid_categories = True
+                continue
+            cat_map[ident] = name.strip()
+            cat_names.add(name.strip())
+        if invalid_categories or cat_map != expected:
             issues.append({"level": "BLOCKER", "code": "category_contract_mismatch",
-                           "message": f"{split}: COCO categories do not exactly match classes.json"})
+                           "message": f"{split}: COCO categories contain invalid/duplicate entries or differ from classes.json"})
         image_ids = {im.get("id") for im in images if isinstance(im, dict)}
         if len(image_ids) != len(images):
             issues.append({"level": "BLOCKER", "code": "duplicate_or_invalid_image_ids",
