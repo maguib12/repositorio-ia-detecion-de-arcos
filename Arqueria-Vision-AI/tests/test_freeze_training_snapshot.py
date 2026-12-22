@@ -33,9 +33,9 @@ class FreezeTrainingSnapshotTests(unittest.TestCase):
             "categories": [{"id": 0, "name": "bow"}]}), encoding="utf-8")
         self.manifest = self.root / "manifest.csv"
         self.write_manifest([
-            ["frame-a", "video-a", "session-a", "archer-a", "images/frame.jpg",
+            ["frame-a", "sha256:" + "a" * 64, "session-a", "archer-a", "images/frame.jpg",
              "train", "annotations/train.json", "1", "approved", "a" * 64],
-            ["frame-b", "video-b", "session-b", "archer-b", "images/frame-val.jpg",
+            ["frame-b", "sha256:" + "b" * 64, "session-b", "archer-b", "images/frame-val.jpg",
              "val", "annotations/val.json", "2", "approved", "b" * 64],
         ])
 
@@ -73,6 +73,13 @@ class FreezeTrainingSnapshotTests(unittest.TestCase):
         rows[1][1] = "video-a"
         self.write_manifest(rows)
         with self.assertRaisesRegex(ValueError, "Leakage"):
+            self.call()
+
+    def test_video_identity_must_match_source_hash(self):
+        rows = list(csv.reader(self.manifest.open(encoding="utf-8")))[1:]
+        rows[0][1] = "sha256:" + "c" * 64
+        self.write_manifest(rows)
+        with self.assertRaisesRegex(ValueError, "source_video_id does not match source_sha256"):
             self.call()
 
     def test_missing_image_is_rejected(self):
