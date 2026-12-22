@@ -70,10 +70,12 @@ def load_kept_frames(manifest_path, decisions_path, dataset_root):
     return frames
 
 
-def build_annotator(manifest, decisions, classes_path, dataset_root, output):
+def build_annotator(manifest, decisions, classes_path, dataset_root, output, profiles_path=None):
     classes = load_classes(classes_path)
     frames = load_kept_frames(manifest, decisions, dataset_root)
-    payload = json.dumps({"frames": frames, "classes": classes}, ensure_ascii=False).replace("</", "<\\/")
+    profiles_path = Path(profiles_path) if profiles_path else Path(classes_path).with_name("archery-component-profiles.json")
+    profiles = json.loads(profiles_path.read_text(encoding="utf-8"))["profiles"] if profiles_path.is_file() else {}
+    payload = json.dumps({"frames": frames, "classes": classes, "profiles": profiles}, ensure_ascii=False).replace("</", "<\\/")
     page = r"""<!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Anotador COCO local</title>
 <style>
@@ -85,21 +87,27 @@ button,select{font:inherit;padding:8px 11px}.muted{color:#555;font-size:13px}.bo
 </style></head><body><header><b>Anotador visual COCO</b> · <span id="progress"></span>
 <button id="export">Exportar COCO JSON</button></header><main><section class="panel">
 <p>Dibuja cajas arrastrando sobre la imagen. Haz clic en una caja para seleccionarla; arrástrala para moverla o arrastra su esquina inferior derecha para redimensionarla. Puedes cambiar su clase o eliminarla. Los cambios se guardan automáticamente en este navegador.</p>
-<div class="toolbar"><label>Clase <select id="category"></select></label><button id="undo">Deshacer última</button><button id="delete">Eliminar seleccionada</button><button id="prev">Anterior</button><button id="next">Siguiente</button></div>
+<div class="toolbar"><label>Perfil <select id="profile"></select></label><label>Clase <select id="category"></select></label><button id="undo">Deshacer última</button><button id="delete">Eliminar seleccionada</button><button id="prev">Anterior</button><button id="next">Siguiente</button></div>
 <h3 id="frameTitle"></h3><canvas id="canvas"></canvas><p class="muted" id="frameMeta"></p>
-<div id="annotationList" class="muted"></div><p id="saveStatus" class="muted">Borrador local</p></section></main>
+<div id="annotationList" class="muted"></div><h3>Control de componentes del fotograma</h3><div id="checklist"></div><p id="saveStatus" class="muted">Borrador local</p></section></main>
 <script>
 const DATA = PAYLOAD;
-const frames=DATA.frames, classes=DATA.classes;
-const category=document.getElementById('category'), canvas=document.getElementById('canvas'), ctx=canvas.getContext('2d');
+const frames=DATA.frames, classes=DATA.classes, profiles=DATA.profiles||{};
+const category=document.getElementById('category'), profileSelect=document.getElementById('profile'), canvas=document.getElementById('canvas'), ctx=canvas.getContext('2d');
 for(const c of classes){const o=document.createElement('option');o.value=c.id;o.textContent=c.display_name+' ('+c.name+')';category.append(o);}
-let index=0, annotations=[], start=null, draft=null, image=null, nextId=1, selectedId=null, gesture=null;
+let index=0, annotations=[], checklist={}, start=null, draft=null, image=null, nextId=1, selectedId=null, gesture=null;
 const storageKey='archery-annotator-v2:'+frames.map(f=>f.frame_id).join('|');
-try{const saved=JSON.parse(localStorage.getItem(storageKey)||'null');if(saved&&Array.isArray(saved.annotations)){annotations=saved.annotations;nextId=Math.max(0,...annotations.map(a=>a.id))+1;}}catch(e){}
-function persist(){try{localStorage.setItem(storageKey,JSON.stringify({annotations,nextId}));}catch(e){document.getElementById('saveStatus').textContent='No se pudo guardar automáticamente';}document.getElementById('saveStatus').textContent='Borrador guardado en este navegador';}
+try{const saved=JSON.parse(localStorage.getItem(storageKey)||'null');if(saved&&Array.isArray(saved.annotations)){annotations=saved.annotations;checklist=saved.checklist||{};nextId=Math.max(0,...annotations.map(a=>a.id))+1;}}catch(e){}
+function persist(){try{localStorage.setItem(storageKey,JSON.stringify({annotations,checklist,nextId}));}catch(e){document.getElementById('saveStatus').textContent='No se pudo guardar automáticamente';}document.getElementById('saveStatus').textContent='Borrador guardado en este navegador';}
 function selected(){return annotations.find(a=>a.id===selectedId)||null;}
+for(const [key,p] of Object.entries(profiles)){const o=document.createElement('option');o.value=key;o.textContent=p.label;profileSelect.append(o);}
+function profile(){return profiles[profileSelect.value]||{components:[]};}
+function checkKey(frame,name){return frame+'|'+profileSelect.value+'|'+name;}
+function renderChecklist(){const root=document.getElementById('checklist');root.innerHTML='';for(const item of profile().components){const key=checkKey(current().frame_id,item.class_name);const old=checklist[key]||(checklist[key]={status:item.required==='not_applicable'?'not_applicable':'visible',reason:''});const line=document.createElement('div');line.className='toolbar';const label=document.createElement('label');label.textContent=item.class_name+' ';const status=document.createElement('select');for(const v of ['visible','occluded','out_of_frame','not_applicable']){const o=document.createElement('option');o.value=v;o.textContent=v;status.append(o);}status.value=old.status|| (item.required==='not_applicable'?'not_applicable':'visible');const reason=document.createElement('input');reason.placeholder='Motivo si no es visible';reason.value=old.reason||'';reason.style.minWidth='190px';status.onchange=()=>{checklist[key]={status:status.value,reason:reason.value};persist();};reason.onchange=()=>{checklist[key]={status:status.value,reason:reason.value};persist();};label.append(status);line.append(label,reason);root.append(line);}persist();}
+profileSelect.onchange=()=>{renderChecklist();persist();};
+
 function current(){return frames[index];}
-function render(){const f=current();document.getElementById('progress').textContent=(index+1)+' / '+frames.length+' fotogramas';document.getElementById('frameTitle').textContent=f.file_name;
+function render(){const f=current();renderChecklist();document.getElementById('progress').textContent=(index+1)+' / '+frames.length+' fotogramas';document.getElementById('frameTitle').textContent=f.file_name;
 document.getElementById('frameMeta').textContent='ID: '+f.frame_id+' · Video: '+f.source_video_id+' · Sesión: '+f.session_id+' · Tiempo: '+f.timestamp_ms+' ms';
 image=new Image();image.onload=()=>{canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;paint();};image.onerror=()=>alert('No se pudo cargar '+f.file_name);image.src=f.src;}
 function paint(){if(!image)return;ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0);
@@ -118,7 +126,7 @@ document.getElementById('undo').onclick=()=>{const i=annotations.map(a=>a.image_
 document.getElementById('prev').onclick=()=>{if(index>0){index--;selectedId=null;render();}};
 document.getElementById('next').onclick=()=>{if(index<frames.length-1){index++;selectedId=null;render();}};
 document.getElementById('export').onclick=async()=>{const images=[];for(let i=0;i<frames.length;i++){const f=frames[i],probe=new Image();probe.src=f.src;try{if(!probe.complete)await new Promise((resolve,reject)=>{probe.onload=resolve;probe.onerror=reject;});}catch(e){alert('No se pudo leer dimensión de '+f.file_name);return;}images.push({id:i+1,file_name:f.file_name,width:probe.naturalWidth,height:probe.naturalHeight,frame_id:f.frame_id,source_video_id:f.source_video_id,session_id:f.session_id,archer_id:f.archer_id,timestamp_ms:f.timestamp_ms});}
-const blob=new Blob([JSON.stringify({info:{description:'Arquería Visión AI local annotations'},licenses:[],categories:classes.map(c=>({id:c.id,name:c.name,supercategory:'archery_component'})),images,annotations},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='archery-annotations-draft.json';a.click();URL.revokeObjectURL(a.href);};
+const component_checklist=Object.entries(checklist).map(([key,value])=>{const [frame_id,profile,class_name]=key.split('|');return {frame_id,profile,class_name,status:value.status,reason:value.reason||''};});const blob=new Blob([JSON.stringify({info:{description:'Arquería Visión AI local annotations',component_checklist},licenses:[],categories:classes.map(c=>({id:c.id,name:c.name,supercategory:'archery_component'})),images,annotations},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='archery-annotations-draft.json';a.click();URL.revokeObjectURL(a.href);};
 if(frames.length){render();}else{document.getElementById('progress').textContent='No hay fotogramas keep';canvas.remove();}
 </script></body></html>""".replace("PAYLOAD", payload)
     output = Path(output)
@@ -133,11 +141,11 @@ def main():
     parser.add_argument("--decisions", type=Path, required=True)
     parser.add_argument("--classes", type=Path, required=True)
     parser.add_argument("--dataset-root", type=Path, required=True)
-    parser.add_argument("--output", type=Path, default=Path("reports/annotator.html"))
+    parser.add_argument("--profiles", type=Path, default=None)\n    parser.add_argument("--output", type=Path, default=Path("reports/annotator.html"))
     args = parser.parse_args()
     try:
         frames, classes = build_annotator(args.manifest, args.decisions, args.classes,
-                                          args.dataset_root, args.output)
+                                          args.dataset_root, args.output, args.profiles)
     except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
         parser.error(str(exc))
     print(f"frames={frames} classes={classes} html={args.output}")
