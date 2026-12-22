@@ -32,7 +32,7 @@ jobs:
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
       - name: Audit synthetic dataset fixture
-        run: python scripts/audit_dataset.py --classes configs/classes.json --root tests/fixtures/audit --coco instances.json --manifest manifest.csv --json-out reports/audit.json --csv-out reports/coverage.csv
+        run: python scripts/audit_dataset.py --classes tests/fixtures/audit/classes.json --root tests/fixtures/audit --coco instances.json --manifest tests/fixtures/audit/manifest.csv --json-out reports/audit.json --csv-out reports/coverage.csv
       - name: Validate example manifest
         run: python scripts/validate_manifest.py --manifest configs/dataset-manifest.example.csv --root .
       - name: Validate draft model contract structure
