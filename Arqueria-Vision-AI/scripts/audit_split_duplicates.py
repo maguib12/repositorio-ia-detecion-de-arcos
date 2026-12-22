@@ -117,7 +117,7 @@ def main():
     except (OSError, UnicodeError, csv.Error, ValueError) as exc:
         parser.error(str(exc))
     args.json_out.parent.mkdir(parents=True, exist_ok=True)
-    args.json_out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n",
+    args.json_out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n",
                              encoding="utf-8")
     print(json.dumps({key: report[key] for key in
                       ("frames_scanned", "exact_cross_split_pairs",
