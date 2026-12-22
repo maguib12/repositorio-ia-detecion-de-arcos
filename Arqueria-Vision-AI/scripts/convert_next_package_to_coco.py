@@ -13,7 +13,10 @@ import re
 import zipfile
 from pathlib import Path
 
-from validate_next_package import validate_package
+try:
+    from scripts.validate_next_package import validate_package
+except ImportError:
+    from validate_next_package import validate_package
 
 
 def convert_package(input_path, output_path):
