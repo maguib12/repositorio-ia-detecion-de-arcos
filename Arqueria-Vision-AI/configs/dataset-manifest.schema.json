@@ -33,6 +33,6 @@
     "source_sha256_hex_length": 64,
     "frame_index_non_negative_integer": true,
     "timestamp_ms_non_negative_integer": true,
-    "annotation_image_id_non_negative_integer": true
+    "annotation_image_id_non_negative_integer": true,\n    "frame_sha256_hex_length_when_present": 64,\n    "quarantine_may_have_empty_annotation_file_and_image_id": true
   }
 }
