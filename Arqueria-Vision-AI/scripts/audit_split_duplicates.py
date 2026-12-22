@@ -9,7 +9,10 @@ from pathlib import Path
 
 import cv2
 
-try:\n    from .audit_frame_quality import difference_hash, hamming_distance\nexcept ImportError:  # Direct execution as a script\n    from audit_frame_quality import difference_hash, hamming_distance
+try:
+    from .audit_frame_quality import difference_hash, hamming_distance
+except ImportError:  # Direct execution as a script
+    from audit_frame_quality import difference_hash, hamming_distance
 
 
 def audit_split_duplicates(manifest_path, dataset_root, distance_threshold=4):
