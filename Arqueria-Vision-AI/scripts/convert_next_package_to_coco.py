@@ -48,7 +48,8 @@ def convert_package(input_path, output_path):
             extension = {"jpeg": "jpg", "png": "png", "webp": "webp"}[match.group(1)]
             filename = f"images/{bow}_frame_{image_id:06d}.{extension}"
             written_assets[filename] = raw
-            asset_metadata[asset_id] = {"image_path": filename, "frame_sha256": hashlib.sha256(raw).hexdigest()}\n            images.append({
+            asset_metadata[asset_id] = {"image_path": filename, "frame_sha256": hashlib.sha256(raw).hexdigest()}
+            images.append({
                 "id": image_id,
                 "file_name": filename,
                 "frame_sha256": hashlib.sha256(raw).hexdigest(),
