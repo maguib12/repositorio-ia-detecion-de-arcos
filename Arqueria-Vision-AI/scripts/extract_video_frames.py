@@ -63,7 +63,7 @@ def extract(video_path, dataset_root, session_id, archer_id, sample_fps=1.0,
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
 
     source_hash = sha256_file(video_path)
-    video_id = "video_" + source_hash[:16]
+    video_id = "video_" + source_hash
     existing_rows, existing_ids, existing_hashes = load_existing_manifest(manifest_path)
 
     cap = cv2.VideoCapture(str(video_path))
