@@ -63,6 +63,7 @@ def build_snapshot(root, manifest, classes, profiles, export_contract, split_coc
         raise ValueError("train and val COCO files are required")
 
     coco_index = {}
+    manifest_image_ids = {split: set() for split in coco_paths}
     for split, data in coco_data.items():
         images = {}
         for image in data["images"]:
@@ -133,16 +134,10 @@ def build_snapshot(root, manifest, classes, profiles, export_contract, split_coc
             })
 
     for split, images in coco_index.items():
-        manifest_ids = {int(row["annotation_image_id"]) for row in []}
-        # Every COCO image must be represented by an approved manifest row.
-        expected = {int(row["annotation_image_id"]) for row in []}
-        del manifest_ids, expected
-        covered = {int(row["annotation_image_id"]) for row in []}
-        del covered
-        # Build coverage from rows retained above by matching frame metadata through CSV rows.
-        split_rows = [r for r in rows if r["split"] == split]
-        if len(split_rows) != len(images):
-            raise ValueError(f"{split}: manifest approved frame count {len(split_rows)} != COCO image count {len(images)}")
+        if manifest_image_ids[split] != set(images):
+            missing = sorted(set(images) - manifest_image_ids[split])
+            extra = sorted(manifest_image_ids[split] - set(images))
+            raise ValueError(f"{split}: manifest/COCO image coverage mismatch; missing={missing}, extra={extra}")
 
     config_hashes = {name: sha256_file(path) for name, path in config_paths.items()}
     split_summary = {}
