@@ -40,6 +40,11 @@ class DatasetQualitySummaryTests(unittest.TestCase):
         self.assertEqual(report["status"], "READY_WITH_WARNINGS")
         self.assertIn("report_not_supplied", {x["code"] for x in report["issues"]})
 
+    def test_missing_split_leakage_report_is_unverified(self):
+        report = build_summary()
+        self.assertIn("report_not_supplied", {x["code"] for x in report["issues"]})
+        self.assertIn("split_leakage", {x["source"] for x in report["issues"]})
+
     def test_readiness_blocker_propagates(self):
         report = build_summary(readiness={
             "status": "BLOCKED",
