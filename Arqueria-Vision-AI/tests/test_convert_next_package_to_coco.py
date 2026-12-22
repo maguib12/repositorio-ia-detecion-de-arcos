@@ -86,7 +86,11 @@ class NextPackageConversionTests(unittest.TestCase):
                     "sequenceId": "session-1", "frameIndex": 3, "timestampMs": 125,
                     "view": "frontal",
                     "image": {"assetId": "img1", "assetIncluded": True, "width": 200, "height": 80},
-                    "review": {"status": "approved"}, "objects": []
+                    "review": {"status": "approved"}, "objects": [{"id": "obj2", "class": "string",
+                        "box": {"x1": 0.1, "y1": 0.2, "x2": 0.8, "y2": 0.9},
+                        "keypoints": [
+                            {"name": "top", "x": 0.2, "y": 0.2, "visibility": "visible"},
+                            {"name": "bottom", "x": 0.7, "y": 0.8, "visibility": "visible"}]}]
                 }],
                 "manifest": {"assetCount": 1, "annotationCount": 2}, "missingAssets": []
             }
