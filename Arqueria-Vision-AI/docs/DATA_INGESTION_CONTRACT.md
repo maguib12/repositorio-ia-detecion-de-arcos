@@ -54,6 +54,31 @@ Reglas:
 9. `annotation_file` y `annotation_image_id` deben referenciar la imagen correcta en COCO.
 10. `archery_profile`: `recurve` o `compound`. `camera_view`: vista real, por ejemplo `front`, `rear`, `left_side`, `right_side`, `top` o `unknown`.
 
+## Procedencia del video en el paquete Next v2
+
+En el JSON v2 de Arquería Visión Next, cada anotación puede incluir el objeto `sourceVideo` cuando la aplicación ha verificado la secuencia y el registro de video:
+
+```json
+{
+  "sourceVideo": {
+    "id": "sha256:<64-hex-lowercase>",
+    "sha256": "<64-hex-lowercase>",
+    "mimeType": "video/mp4",
+    "size": 123456,
+    "durationMs": 12000
+  }
+}
+```
+
+- `id` debe ser exactamente `sha256:` seguido del hash SHA-256 del archivo fuente.
+- `sha256` debe contener 64 caracteres hexadecimales.
+- `mimeType`, `size` y `durationMs` son metadatos técnicos opcionales; tamaño y duración no pueden ser negativos.
+- El video original, su Blob y su ruta local nunca se incluyen en el paquete.
+- Si falta la procedencia, el validador emite advertencia y la anotación debe permanecer en cuarentena; no se inventa un ID ni un hash.
+- Todas las anotaciones de la misma combinación `sequenceId` + `athleteId` deben usar el mismo hash.
+
+El adaptador Next v2 → COCO traslada `sourceVideo.id` a `images[].source_video_id` y `sourceVideo.sha256` a `images[].source_sha256`. El manifiesto CSV usa las columnas `source_video_id` y `source_sha256` en formato snake_case. Esto permite detectar fuga entre splits por video/sesión sin transportar el video original.
+
 ## Anotaciones COCO
 
 `annotations/instances_draft.json` usa COCO Object Detection:
@@ -110,4 +135,4 @@ Después se ejecutan auditorías de calidad, se asignan particiones por vídeo/s
 
 ## Estado y siguientes pasos
 
-Este documento fija el contrato, no afirma que el ZIP ya se genere ni que exista dataset aprobado. Falta revisar el formato real de anotaciones de Arquería Visión Next, implementar el exportador compatible, crear el importador/validador del paquete y probar el recorrido con datos de prueba autorizados.
+Este documento fija el contrato y la adaptación de procedencia implementada en las ramas de trabajo de los PR #31 (Arquería Visión Next) y #39 (repositorio AI). Los PR continúan sujetos a CI/revisión y no se consideran desplegados. La existencia del contrato y de las pruebas no demuestra que haya un dataset real aprobado: el recorrido completo debe verificarse con un paquete de prueba autorizado antes de congelar datos o entrenar.
