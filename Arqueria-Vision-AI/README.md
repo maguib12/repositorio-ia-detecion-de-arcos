@@ -118,3 +118,20 @@ python scripts/validate_frame_checklist.py \
 ```
 
 El archivo `expected-frame-profiles.csv` debe contener las columnas `frame_id,profile` y una fila por cada fotograma/perfil que deba revisarse. Así se detectan tanto pares completamente ausentes como pares inesperados. Sin ese inventario externo, el validador solo puede exigir componentes faltantes dentro de pares frame/perfil que ya aparecen al menos una vez en el checklist.
+
+## Resumen consolidado de calidad del dataset
+
+Cuando se hayan generado los informes individuales, se pueden combinar en un resumen único sin repetir ni alterar las auditorías originales:
+
+```bash
+python scripts/dataset_quality_summary.py \
+  --readiness reports/training-readiness.json \
+  --annotation-quality reports/annotation-quality.json \
+  --frame-quality reports/frame-quality.json \
+  --reconciliation reports/manifest-coco-reconciliation.json \
+  --split-duplicates reports/cross-split-duplicates.json \
+  --checklist reports/checklist-validation.json \
+  --json-out reports/dataset-quality-summary.json
+```
+
+Los informes son opcionales para permitir ejecuciones parciales, pero un control omitido se marca como no verificado cuando corresponde. Una discrepancia manifiesto–COCO, duplicados exactos entre particiones o errores del checklist bloquean el estado consolidado. Los candidatos perceptuales, avisos geométricos y señales de desenfoque/exposición quedan como advertencias para revisión. El estado READY no certifica la corrección visual de las cajas ni sustituye la revisión experta.
