@@ -208,6 +208,7 @@ def build_report(classes_path, profiles_path, split_coco, warn_below=5,
                 if frame_id in authoritative and authoritative[frame_id] != profile:
                     issues.append({"level": "BLOCKER", "code": "checklist_profile_mismatch",
                                    "message": f"{split}: checklist profile {profile} disagrees with frame profile {authoritative[frame_id]} for {frame_id}"})
+                    continue
                 if frame_id not in image_frame or profile not in profiles:
                     issues.append({"level": "BLOCKER", "code": "checklist_reference_invalid", "message": f"{split}: invalid frame/profile in checklist row {key}"})
                     continue
