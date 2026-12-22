@@ -30,7 +30,7 @@ def reconcile(manifest_path, dataset_root, images_root=None, check_files=False):
     with Path(manifest_path).open(newline="", encoding="utf-8-sig") as handle:
         reader = csv.DictReader(handle)
         required = {"frame_id", "image_path", "split", "annotation_file",
-                    "annotation_image_id", "frame_sha256"}
+                    "annotation_image_id"}
         if not reader.fieldnames:
             raise ValueError("Manifest is empty or has no header")
         missing = required - set(reader.fieldnames)
