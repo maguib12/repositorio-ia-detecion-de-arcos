@@ -12,7 +12,7 @@ class TrainingReadinessReportTests(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.classes = self.root / "classes.json"
         self.classes.write_text(json.dumps({"classes": [
-            {"id": 0, "name": "bow"}, {"id": 1, "name": "string"}]}), encoding="utf-8")
+            {"id": 0, "name": "bow", "display_name": "Arco"}, {"id": 1, "name": "string", "display_name": "Cuerda"}]}), encoding="utf-8")
         self.profiles = self.root / "profiles.json"
         self.profiles.write_text(json.dumps({"profiles": {"recurve": {"components": [
             {"class_name": "bow", "required": "visible_or_explain"}, {"class_name": "string", "required": "visible_or_explain"}]}}}), encoding="utf-8")
@@ -118,6 +118,34 @@ class TrainingReadinessReportTests(unittest.TestCase):
         report = self.run_report()
         self.assertFalse(report["ready"])
         self.assertIn("category_contract_mismatch", {i["code"] for i in report["issues"]})
+
+    def test_negative_class_id_is_rejected(self):
+        data = json.loads(self.classes.read_text(encoding="utf-8"))
+        data["classes"][0]["id"] = -1
+        self.classes.write_text(json.dumps(data), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "non-negative integer IDs"):
+            self.run_report()
+
+    def test_non_contiguous_class_ids_are_rejected(self):
+        data = json.loads(self.classes.read_text(encoding="utf-8"))
+        data["classes"][1]["id"] = 3
+        self.classes.write_text(json.dumps(data), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "contiguous and zero-based"):
+            self.run_report()
+
+    def test_missing_display_name_is_rejected(self):
+        data = json.loads(self.classes.read_text(encoding="utf-8"))
+        del data["classes"][0]["display_name"]
+        self.classes.write_text(json.dumps(data), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "display_name"):
+            self.run_report()
+
+    def test_untrimmed_class_name_is_rejected(self):
+        data = json.loads(self.classes.read_text(encoding="utf-8"))
+        data["classes"][0]["name"] = " bow "
+        self.classes.write_text(json.dumps(data), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "display_name"):
+            self.run_report()
 
     def test_boolean_class_id_is_rejected(self):
         data = json.loads(self.classes.read_text(encoding="utf-8"))
