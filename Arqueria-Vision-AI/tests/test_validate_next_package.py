@@ -103,6 +103,18 @@ class NextPackageValidationTests(unittest.TestCase):
         self.data["classes"][0] = "bow"
         self.assertFalse(self.run_validation()["ready_for_conversion"])
 
+    def test_rejects_training_partition_from_app(self):
+        self.data["partition"] = "train"
+        report = self.run_validation()
+        self.assertFalse(report["ready_for_conversion"])
+        self.assertTrue(any("must remain in quarantine" in error for error in report["errors"]))
+
+    def test_rejects_athlete_split_unit_from_app(self):
+        self.data["splitUnit"] = "athlete"
+        report = self.run_validation()
+        self.assertFalse(report["ready_for_conversion"])
+        self.assertTrue(any("external-video-session" in error for error in report["errors"]))
+
 
 if __name__ == "__main__":
     unittest.main()
