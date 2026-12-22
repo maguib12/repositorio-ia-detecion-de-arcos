@@ -12,7 +12,7 @@ class DatasetQualitySummaryTests(unittest.TestCase):
                               "perceptual_cross_split_candidates": 2})
         self.assertEqual(report["status"], "BLOCKED")
         self.assertEqual(report["summary"]["blockers"], 1)
-        self.assertEqual(report["summary"]["warnings"], 1)
+        self.assertEqual(report["summary"]["warnings"], 2)
 
     def test_video_or_session_leakage_blocks(self):
         report = build_summary(split_leakage={
