@@ -22,6 +22,10 @@ def validate_manifest(manifest_path, dataset_root, check_files=False):
     frame_ids = set()
     video_splits = defaultdict(set)
     session_splits = defaultdict(set)
+    video_to_hashes = defaultdict(set)
+    hash_to_videos = defaultdict(set)
+    frame_keys = {}
+    image_paths = {}
     rows_seen = 0
 
     try:
@@ -60,6 +64,25 @@ def validate_manifest(manifest_path, dataset_root, check_files=False):
                 fail(f"invalid split '{split}'.")
             video = row.get("source_video_id", "").strip()
             session = row.get("session_id", "").strip()
+            source_digest = row.get("source_sha256", "").strip().lower()
+            if video and re.fullmatch(r"[0-9a-f]{64}", source_digest):
+                video_to_hashes[video].add(source_digest)
+                hash_to_videos[source_digest].add(video)
+            frame_index_value = row.get("frame_index", "").strip()
+            if video and frame_index_value.isdigit():
+                identity = (video, int(frame_index_value))
+                previous = frame_keys.get(identity)
+                if previous is not None and previous != frame_id:
+                    fail(f"duplicate source_video_id/frame_index identity {identity}.")
+                elif previous is None:
+                    frame_keys[identity] = frame_id
+            image_value = row.get("image_path", "").strip()
+            if image_value:
+                previous = image_paths.get(image_value)
+                if previous is not None and previous != frame_id:
+                    fail(f"image_path '{image_value}' is assigned to multiple frame IDs.")
+                elif previous is None:
+                    image_paths[image_value] = frame_id
             if split in {"train", "val", "test"}:
                 if video:
                     video_splits[video].add(split)
@@ -100,6 +123,13 @@ def validate_manifest(manifest_path, dataset_root, check_files=False):
                     fail(f"'{col}' escapes dataset root.")
                 elif check_files and not resolved.is_file():
                     fail(f"'{col}' file does not exist: {value}")
+
+    for video, hashes in video_to_hashes.items():
+        if len(hashes) > 1:
+            errors.append(f"Provenance mismatch: source_video_id '{video}' maps to multiple source_sha256 values.")
+    for digest, videos in hash_to_videos.items():
+        if len(videos) > 1:
+            errors.append(f"Duplicate source video: source_sha256 '{digest}' maps to multiple source_video_id values {sorted(videos)}.")
 
     for label, groups in (("source_video_id", video_splits), ("session_id", session_splits)):
         for group, splits in groups.items():
