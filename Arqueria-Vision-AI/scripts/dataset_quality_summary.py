@@ -115,6 +115,9 @@ def build_summary(readiness=None, annotation_quality=None, frame_quality=None,
         if leaked_total:
             blockers.append({"source": "split_leakage", "code": "video_session_split_leakage",
                              "message": f"{leaked_total} video/session group(s) cross dataset splits."})
+    else:
+        warnings.append({"source": "split_leakage", "code": "report_not_supplied",
+                         "message": "Video/session leakage report was not supplied; split isolation is unverified."})
 
     if checklist is not None:
         sources["checklist"] = True
