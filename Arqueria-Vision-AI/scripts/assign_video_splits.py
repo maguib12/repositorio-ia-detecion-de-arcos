@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Assign whole verified source videos to train/val/test without frame leakage.
+"""Assign complete source videos and sessions to train/val/test without leakage.
 
-Input is a Next-converted dataset-manifest.csv whose rows are still quarantine.
-Rows without a verified source-video SHA-256 are rejected: they cannot safely
-enter a training split. The input is never modified; output is a new CSV.
+Input rows must be quarantine and carry verified source-video SHA-256. Rows
+sharing either a video hash or a session_id are kept in the same split.
 """
 import argparse
 import csv
@@ -27,34 +26,61 @@ def assign_splits(manifest_path, output_path, profile):
 
     if not rows:
         raise ValueError("Manifest has no rows.")
-    if "split" not in fieldnames:
-        raise ValueError("Manifest has no split column.")
 
-    groups = defaultdict(list)
-    for index, row in enumerate(rows, start=2):
+    parent = list(range(len(rows)))
+    def find(item):
+        while parent[item] != item:
+            parent[item] = parent[parent[item]]
+            item = parent[item]
+        return item
+    def union(left, right):
+        a, b = find(left), find(right)
+        if a != b:
+            parent[b] = a
+
+    first_by_video, first_by_session = {}, {}
+    for index, row in enumerate(rows):
+        line = index + 2
         if (row.get("archery_profile") or "").strip() != profile:
-            raise ValueError(f"CSV line {index}: modality does not match requested profile {profile}.")
+            raise ValueError(f"CSV line {line}: modality does not match requested profile {profile}.")
         if (row.get("split") or "").strip().lower() != "quarantine":
-            raise ValueError(f"CSV line {index}: input must contain only quarantine rows.")
+            raise ValueError(f"CSV line {line}: input must contain only quarantine rows.")
         video_id = (row.get("source_video_id") or "").strip()
         digest = (row.get("source_sha256") or "").strip().lower()
-        if len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
-            raise ValueError(f"CSV line {index}: missing or invalid verified source_sha256.")
         if not video_id:
-            raise ValueError(f"CSV line {index}: source_video_id is missing.")
+            raise ValueError(f"CSV line {line}: source_video_id is missing.")
+        if len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
+            raise ValueError(f"CSV line {line}: missing or invalid verified source_sha256.")
         if video_id != "sha256:" + digest:
-            raise ValueError(f"CSV line {index}: source_video_id does not match source_sha256.")
-        groups[video_id].append(index - 2)
+            raise ValueError(f"CSV line {line}: source_video_id does not match source_sha256.")
+        if video_id in first_by_video:
+            union(index, first_by_video[video_id])
+        else:
+            first_by_video[video_id] = index
+        session_id = (row.get("session_id") or "").strip()
+        if session_id:
+            if session_id in first_by_session:
+                union(index, first_by_session[session_id])
+            else:
+                first_by_session[session_id] = index
 
-    if len(groups) < 3:
-        raise ValueError("At least 3 distinct verified source videos are required to create train/val/test.")
+    grouped_rows = defaultdict(list)
+    for index in range(len(rows)):
+        grouped_rows[find(index)].append(index)
+    if len(grouped_rows) < 3:
+        raise ValueError("At least 3 independent video/session groups are required to create train/val/test.")
 
-    # Stable ordering makes the assignment reproducible for the same group set.
-    ordered = sorted(groups, key=lambda key: hashlib.sha256(
-        (profile + "|" + key).encode("utf-8")).hexdigest())
-    assignments = {}
-    counts = Counter()
-    for position, group in enumerate(ordered):
+    def group_key(indices):
+        identities = sorted({
+            (rows[i].get("source_video_id") or "").strip()
+            + "|" + (rows[i].get("session_id") or "").strip()
+            for i in indices
+        })
+        return hashlib.sha256((profile + "|" + "|".join(identities)).encode("utf-8")).hexdigest()
+
+    ordered_groups = sorted(grouped_rows, key=lambda root: group_key(grouped_rows[root]))
+    assignments, counts = {}, Counter()
+    for position, root in enumerate(ordered_groups):
         if position < 3:
             split = SPLIT_ORDER[position]
         else:
@@ -62,12 +88,12 @@ def assign_splits(manifest_path, output_path, profile):
             split = max(SPLIT_ORDER, key=lambda name: (
                 TARGET[name] * (total + 1) - counts[name],
                 -SPLIT_ORDER.index(name)))
-        assignments[group] = split
+        assignments[root] = split
         counts[split] += 1
 
-    for group, indices in groups.items():
+    for root, indices in grouped_rows.items():
         for index in indices:
-            rows[index]["split"] = assignments[group]
+            rows[index]["split"] = assignments[root]
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with output_path.open("w", newline="", encoding="utf-8") as handle:
@@ -77,12 +103,12 @@ def assign_splits(manifest_path, output_path, profile):
 
     return {
         "profile": profile,
-        "source_video_groups": len(groups),
+        "independent_video_session_groups": len(grouped_rows),
         "row_count": len(rows),
         "group_counts": {name: counts[name] for name in SPLIT_ORDER},
         "row_counts": {name: sum(1 for row in rows if row["split"] == name) for name in SPLIT_ORDER},
         "output": str(output_path),
-        "method": "deterministic whole-source-video grouping; no frame-level random split",
+        "method": "deterministic connected grouping by source video and session; no frame-level random split",
     }
 
 
@@ -94,8 +120,7 @@ def main():
     args = parser.parse_args()
     try:
         import json
-        print(json.dumps(assign_splits(args.input, args.output, args.profile),
-                         ensure_ascii=False, indent=2))
+        print(json.dumps(assign_splits(args.input, args.output, args.profile), ensure_ascii=False, indent=2))
     except (OSError, UnicodeError, csv.Error, ValueError) as exc:
         parser.error(str(exc))
 
