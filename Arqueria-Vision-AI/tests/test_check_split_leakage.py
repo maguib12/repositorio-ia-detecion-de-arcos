@@ -1,9 +1,12 @@
 import csv
+import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from scripts.check_split_leakage import audit_manifest
+from scripts.check_split_leakage import audit_manifest, main
 
 
 class SplitLeakageAuditTests(unittest.TestCase):
@@ -46,6 +49,21 @@ class SplitLeakageAuditTests(unittest.TestCase):
             findings = audit_manifest(path, "source_video_id")
             self.assertEqual(set(findings), {"source_video_id"})
             self.assertEqual(findings["source_video_id"]["leaked"], {})
+
+    def test_cli_writes_json_report_with_leakage_details(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "manifest.csv"
+            output = Path(temp) / "leakage.json"
+            self._manifest(path, [
+                {"source_video_id": "video-A", "session_id": "session-A", "split": "train"},
+                {"source_video_id": "video-B", "session_id": "session-A", "split": "val"},
+            ])
+            with patch.object(sys, "argv", ["check_split_leakage", "--manifest", str(path),
+                                             "--json-out", str(output)]):
+                self.assertEqual(main(), 1)
+            report = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual(report["total_leaked_groups"], 1)
+            self.assertEqual(report["leaked_groups"]["session_id"]["session-A"], ["train", "val"])
 
     def test_rejects_empty_group_value(self):
         with tempfile.TemporaryDirectory() as temp:
