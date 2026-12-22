@@ -43,6 +43,18 @@ class ModelContractValidationTests(unittest.TestCase):
             self.assertTrue(any("duplicate class id" in e for e in errors))
             self.assertTrue(any("duplicate class name" in e for e in errors))
 
+    def test_rejects_negative_ids(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data = self.valid_classes()
+            data["classes"][0]["id"] = -1
+            self.assertTrue(any("non-negative" in e for e in validate_classes(self.write_json(Path(tmp), "classes.json", data))))
+
+    def test_rejects_untrimmed_class_names(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data = self.valid_classes()
+            data["classes"][0]["name"] = " bow "
+            self.assertTrue(any("trimmed" in e for e in validate_classes(self.write_json(Path(tmp), "classes.json", data))))
+
     def test_rejects_non_contiguous_ids(self):
         with tempfile.TemporaryDirectory() as tmp:
             data = self.valid_classes()
