@@ -50,6 +50,9 @@ class AnnotatorTests(unittest.TestCase):
         self.assertIn("frames/f1.jpg", page)
         self.assertIn("Arco", page)
         self.assertIn("Exportar COCO JSON", page)
+        self.assertIn("Control de componentes del fotograma", page)
+        self.assertIn("component_checklist", page)
+        self.assertIn("occluded", page)
 
     def test_rejects_path_escape(self):
         with self.manifest.open("w", newline="", encoding="utf-8") as stream:
