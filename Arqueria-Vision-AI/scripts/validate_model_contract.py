@@ -23,8 +23,8 @@ def validate_classes(path):
             errors.append(f"duplicate class id: {cid}")
         else:
             ids.add(cid)
-        if not isinstance(name, str) or not name.strip():
-            errors.append(f"classes[{index}].name must be a non-empty string")
+        if not isinstance(name, str) or not name.strip() or name != name.strip():
+            errors.append(f"classes[{index}].name must be a trimmed, non-empty string")
         elif name in names:
             errors.append(f"duplicate class name: {name}")
         else:
