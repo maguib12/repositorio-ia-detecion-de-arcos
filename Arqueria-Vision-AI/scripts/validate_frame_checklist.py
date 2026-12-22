@@ -100,10 +100,13 @@ def main():
     parser.add_argument("--coco", type=Path, required=True)
     parser.add_argument("--profiles", type=Path, required=True)
     parser.add_argument("--classes", type=Path, required=True)
-    parser.add_argument("--expected-frame-profiles", type=Path,\n                        help="Optional CSV defining every expected frame_id,profile pair.")\n    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--expected-frame-profiles", type=Path,
+                        help="Optional CSV defining every expected frame_id,profile pair.")
+    parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
-        report = validate_checklist(args.checklist, args.coco, args.profiles, args.classes,\n                                    args.expected_frame_profiles)
+        report = validate_checklist(args.checklist, args.coco, args.profiles, args.classes,
+                                    args.expected_frame_profiles)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError) as exc:
