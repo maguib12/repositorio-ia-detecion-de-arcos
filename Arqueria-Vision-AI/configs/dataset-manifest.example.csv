@@ -1,2 +1,2 @@
 frame_id,source_video_id,session_id,archer_id,frame_index,timestamp_ms,image_path,split,annotation_file,annotation_image_id,review_status,source_sha256
-example-frame-0001,example-video-01,example-session-01,archer-demo,0,0,images/example-frame-0001.jpg,train,annotations/instances_train.json,1,pending,0000000000000000000000000000000000000000000000000000000000000000
+example-frame-0001,sha256:0000000000000000000000000000000000000000000000000000000000000000,example-session-01,archer-demo,0,0,images/example-frame-0001.jpg,train,annotations/instances_train.json,1,pending,0000000000000000000000000000000000000000000000000000000000000000
