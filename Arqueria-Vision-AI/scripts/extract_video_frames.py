@@ -29,6 +29,16 @@ def frame_identifier(source_video_id, frame_index):
     return f"{source_video_id}_f{frame_index:09d}"
 
 
+def existing_hashes_for_video(rows, source_video_id):
+    """Return frame hashes only for this exact source video."""
+    return {
+        row.get("frame_sha256", "").strip().lower()
+        for row in rows
+        if row.get("source_video_id", "").strip() == source_video_id
+        and row.get("frame_sha256", "").strip()
+    }
+
+
 def load_existing_manifest(path):
     if not path.exists():
         return [], set(), set()
@@ -38,8 +48,7 @@ def load_existing_manifest(path):
             raise ValueError(f"Existing manifest has incompatible columns: {path}")
         rows = list(reader)
     ids = {row["frame_id"] for row in rows}
-    hashes = {row.get("frame_sha256", "") for row in rows if row.get("frame_sha256")}
-    return rows, ids, hashes
+    return rows, ids, set()
 
 
 def extract(video_path, dataset_root, session_id, archer_id, sample_fps=1.0,
@@ -64,7 +73,7 @@ def extract(video_path, dataset_root, session_id, archer_id, sample_fps=1.0,
 
     source_hash = sha256_file(video_path)
     video_id = "video_" + source_hash
-    existing_rows, existing_ids, existing_hashes = load_existing_manifest(manifest_path)
+    existing_rows, existing_ids, _ = load_existing_manifest(manifest_path)
 
     cap = cv2.VideoCapture(str(video_path))
     if not cap.isOpened():
@@ -74,7 +83,9 @@ def extract(video_path, dataset_root, session_id, archer_id, sample_fps=1.0,
     total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     stride = sampling_stride(fps, sample_fps)
     rows = []
-    seen_hashes = set(existing_hashes)
+    # Deduplicate repeated frames within one source video only. Identical frames
+    # from different videos must retain separate provenance records for leakage audits.
+    seen_hashes = existing_hashes_for_video(existing_rows, video_id)
     decoded = 0
     saved = 0
     duplicates = 0
