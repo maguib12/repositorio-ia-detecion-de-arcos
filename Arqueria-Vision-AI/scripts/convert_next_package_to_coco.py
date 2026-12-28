@@ -107,6 +107,8 @@ def convert_package(input_path, output_path):
         "annotations": annotations,
         "categories": [{"id": category_ids[name], "name": name, "supercategory": "archery_equipment"} for name in classes],
     }
+    profile_name = {"recurvo": "recurve", "compuesto": "compound"}[bow]
+    view_names = {"frontal": "front", "lateral-left": "left_side", "lateral-right": "right_side", "superior": "top"}
     manifest_rows = []
     for ann in package["annotations"]:
         manifest_rows.append({
@@ -121,8 +123,10 @@ def convert_package(input_path, output_path):
             "split": "quarantine",
             "review_status": "approved",
             "source_sha256": (ann.get("sourceVideo") or {}).get("sha256", ""),
-            "archery_profile": bow,
-            "camera_view": ann["view"],
+            "annotation_file": "annotations/instances_draft.json",
+            "annotation_image_id": image_ids[ann["image"]["assetId"]],
+            "archery_profile": profile_name,
+            "camera_view": view_names[ann["view"]],
         })
     csv_buffer = io.StringIO()
     fields = list(manifest_rows[0].keys())
