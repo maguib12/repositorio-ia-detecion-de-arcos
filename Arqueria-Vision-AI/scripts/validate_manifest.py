@@ -48,7 +48,7 @@ def validate_manifest(manifest_path, dataset_root, check_files=False):
 
             split_value = row.get("split", "").strip().lower()
             for col in REQUIRED:
-                if col in {"annotation_file", "annotation_image_id"} and split_value == "quarantine":
+                if split_value == "quarantine" and col in {"source_video_id", "source_sha256", "annotation_file", "annotation_image_id"}:
                     continue
                 if row.get(col) is None or not row[col].strip():
                     fail(f"empty required value in '{col}'.")
