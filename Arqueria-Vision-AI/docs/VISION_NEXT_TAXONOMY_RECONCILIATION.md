@@ -1,10 +1,10 @@
 # Reconciliación de taxonomía: Vision Next ↔ detector
 
-Estado: análisis estático de los archivos en las ramas `main` consultadas el 2026-12-22. No autoriza todavía conversión ni entrenamiento.
+Estado: revisión de taxonomía actualizada el 2026-12-28. El adaptador de PR #39 ya convierte los paquetes de Next conservando las clases nativas por modalidad; esto no significa que la taxonomía final del modelo esté aprobada ni que se pueda entrenar.
 
 ## Hallazgo comprobado
 
-El módulo `src/equipment-annotation-dataset.js` de Arquería Visión Next define 16 clases para recurvo y 24 para compuesto. La taxonomía `Arqueria-Vision-AI/configs/classes.json` define 14 clases globales. Por tanto, **no son compatibles directamente**: no se debe asumir que basta con cambiar `num_classes` o renombrar etiquetas.
+El módulo `src/equipment-annotation-dataset.js` de Arquería Visión Next define 16 clases para recurvo y 24 para compuesto. La taxonomía `Arqueria-Vision-AI/configs/classes.json` define 14 clases globales. Por tanto, **no son compatibles directamente** con una única lista global de 14 clases. El adaptador de intercambio conserva ahora la lista exacta de Next (16/24) en COCO por modalidad. Sigue pendiente definir la taxonomía de producción y la correspondencia exacta con los IDs/configuración del modelo.
 
 Además, el esquema de Next usa cajas normalizadas `x1,y1,x2,y2` y keypoints por objeto. El detector RT-DETRv2 con COCO necesita cajas `[x,y,width,height]` en píxeles para la imagen de entrenamiento. La conversión requiere dimensiones originales y una transformación explícita; los keypoints deben conservarse aparte porque la detección de cajas no los aprende por sí sola.
 
@@ -60,11 +60,11 @@ Recomendación: ruta 1 para el objetivo de identificación precisa. Considerar u
 9. Mantener la información de partición fuera de la app o asignarla en el pipeline externo.
 10. Auditar duplicados, distribución por clase, diversidad de cámaras y desbalance antes de entrenar.
 
-## Bloqueo actual
+## Estado de integración y bloqueo de entrenamiento
 
-No iniciar entrenamiento ni convertir datos reales hasta:
-- decidir si se adopta detector detallado por modalidad;
-- aprobar mapping y versión de taxonomía;
-- inspeccionar un paquete real de exportación de Next;
-- validar privacidad y permisos del material;
-- comprobar que los archivos de imagen se exportan completos y que las anotaciones apuntan a esos archivos.
+- **Conversión estructural:** implementada en la rama de trabajo del PR #39. El conversor lee la lista de clases del paquete validado y crea categorías COCO por modalidad, sin colapsar clases de Next.
+- **Intercambio real:** pendiente de validación con un paquete autorizado generado por la app. CI solo comprueba código y fixtures sintéticos.
+- **Modelo de producción:** bloqueado hasta definir una configuración de clases por modalidad, IDs contiguos, preprocesamiento y mapping versionado. La configuración global de 14 clases no debe reutilizarse como si coincidiera con las listas de 16/24.
+- **Entrenamiento:** no iniciado con datos reales. No congelar snapshot ni exportar ONNX hasta validar privacidad, procedencia, etiquetas, splits por vídeo/sesión y evaluación independiente.
+
+La conversión de intercambio no exige fusionar clases: la decisión sobre el modelo sí exige aprobar explícitamente si será un detector detallado por modalidad o un modelo general con pérdida documentada de detalle.
