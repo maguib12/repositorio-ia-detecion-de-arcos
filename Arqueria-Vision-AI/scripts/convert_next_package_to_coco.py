@@ -29,6 +29,8 @@ def convert_package(input_path, output_path):
 
     package = json.loads(input_path.read_text(encoding="utf-8"))
     bow = package["bow"]
+    profile_name = {"recurvo": "recurve", "compuesto": "compound"}[bow]
+    view_names = {"frontal": "front", "lateral-left": "left_side", "lateral-right": "right_side", "superior": "top"}
     classes = package["classes"]
     category_ids = {name: index + 1 for index, name in enumerate(classes)}
     asset_by_id = {asset["id"]: asset for asset in package["assets"]}
@@ -67,8 +69,8 @@ def convert_package(input_path, output_path):
                 "session_id": ann["sequenceId"],
                 "archer_id": ann["athleteId"],
                 "timestamp_ms": ann["timestampMs"],
-                "archery_profile": bow,
-                "camera_view": ann["view"],
+                "archery_profile": profile_name,
+                "camera_view": view_names[ann["view"]],
             })
         image_id = image_ids[asset_id]
         width, height = ann["image"]["width"], ann["image"]["height"]
@@ -107,8 +109,6 @@ def convert_package(input_path, output_path):
         "annotations": annotations,
         "categories": [{"id": category_ids[name], "name": name, "supercategory": "archery_equipment"} for name in classes],
     }
-    profile_name = {"recurvo": "recurve", "compuesto": "compound"}[bow]
-    view_names = {"frontal": "front", "lateral-left": "left_side", "lateral-right": "right_side", "superior": "top"}
     manifest_rows = []
     for ann in package["annotations"]:
         manifest_rows.append({
