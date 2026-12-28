@@ -166,7 +166,7 @@ def convert_package(input_path, output_path):
         archive.writestr("annotations/instances_draft.json", json.dumps(coco, ensure_ascii=False, indent=2))
         archive.writestr("annotations/keypoints_auxiliary.json", json.dumps(auxiliary, ensure_ascii=False, indent=2))
         archive.writestr("dataset-manifest.csv", csv_buffer.getvalue())
-        archive.writestr("classes.json", json.dumps({"profile": bow, "categories": coco["categories"]}, ensure_ascii=False, indent=2))
+        archive.writestr("classes.json", json.dumps({"profile": profile_name, "categories": coco["categories"]}, ensure_ascii=False, indent=2))
         archive.writestr("conversion-report.json", json.dumps(conversion_report, ensure_ascii=False, indent=2))
     return conversion_report
 
