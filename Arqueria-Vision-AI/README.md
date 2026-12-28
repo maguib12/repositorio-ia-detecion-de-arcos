@@ -173,12 +173,12 @@ El conversor genera un manifiesto en `quarantine`. Para crear particiones de ent
 python scripts/assign_video_splits.py \
   --input datasets/recurvo/dataset-manifest.csv \
   --output datasets/recurvo/dataset-manifest-split.csv \
-  --profile recurvo
+  --profile recurve
 
 python scripts/assign_video_splits.py \
   --input datasets/compuesto/dataset-manifest.csv \
   --output datasets/compuesto/dataset-manifest-split.csv \
-  --profile compuesto
+  --profile compound
 ```
 
 El asignador exige SHA-256 válido y coincidente con `source_video_id` en todas las filas, requiere al menos tres grupos independientes y mantiene unidos tanto los fotogramas del mismo video como todos los videos que comparten `session_id`. Usa componentes conectados para que una relación compartida de video o sesión no pueda cruzar particiones. La asignación es determinista y escribe un archivo nuevo; no modifica el manifiesto de entrada. Los registros sin procedencia verificada se rechazan y deben permanecer en cuarentena para revisión. Con pocos videos, las proporciones pueden diferir de 70/15/15; no se debe interpretar una partición pequeña como evaluación estadísticamente suficiente. Ejecutar después la auditoría de vídeo/sesión y la de duplicados entre particiones:
