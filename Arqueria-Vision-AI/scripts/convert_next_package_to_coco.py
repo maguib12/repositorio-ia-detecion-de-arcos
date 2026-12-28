@@ -110,19 +110,29 @@ def convert_package(input_path, output_path):
         "categories": [{"id": category_ids[name], "name": name, "supercategory": "archery_equipment"} for name in classes],
     }
     manifest_rows = []
+    manifest_by_asset = {}
     for ann in package["annotations"]:
+        asset_id = ann["image"]["assetId"]
+        source = ann.get("sourceVideo") or {}
+        identity = (ann["athleteId"], ann["sequenceId"], ann["frameIndex"], ann["timestampMs"], ann["view"], source.get("id", ""), source.get("sha256", ""))
+        previous = manifest_by_asset.get(asset_id)
+        if previous is not None:
+            if previous != identity:
+                raise ValueError(f"Inconsistent frame metadata for reused image asset {asset_id}")
+            continue
+        manifest_by_asset[asset_id] = identity
         manifest_rows.append({
             "frame_id": ann["id"],
             "image_path": asset_metadata[ann["image"]["assetId"]]["image_path"],
             "frame_sha256": asset_metadata[ann["image"]["assetId"]]["frame_sha256"],
-            "source_video_id": (ann.get("sourceVideo") or {}).get("id", ""),
+            "source_video_id": source.get("id", ""),
             "session_id": ann["sequenceId"],
             "archer_id": ann["athleteId"],
             "frame_index": ann["frameIndex"],
             "timestamp_ms": ann["timestampMs"],
             "split": "quarantine",
             "review_status": "approved",
-            "source_sha256": (ann.get("sourceVideo") or {}).get("sha256", ""),
+            "source_sha256": source.get("sha256", ""),
             "annotation_file": "annotations/instances_draft.json",
             "annotation_image_id": image_ids[ann["image"]["assetId"]],
             "archery_profile": profile_name,
