@@ -57,6 +57,8 @@ class NextPackageConversionTests(unittest.TestCase):
                 keypoints = json.loads(archive.read("annotations/keypoints_auxiliary.json"))
                 self.assertEqual(coco["annotations"][0]["bbox"], [10.0, 16.0, 70.0, 56.0])
                 self.assertEqual(coco["annotations"][0]["category_id"], 1)
+                classes = json.loads(archive.read("classes.json"))
+                self.assertEqual(classes["profile"], "recurve")
                 self.assertEqual(len(coco["images"]), 1)
                 self.assertEqual(len(coco["annotations"]), 2)
                 self.assertEqual(coco["images"][0]["frame_sha256"], hashlib.sha256(b"\xff\xd8\xff\xd9").hexdigest())
