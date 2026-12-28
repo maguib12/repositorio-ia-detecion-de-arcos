@@ -59,6 +59,8 @@ class NextPackageConversionTests(unittest.TestCase):
                 self.assertEqual(coco["images"][0]["source_sha256"], "c" * 64)
                 manifest = archive.read("dataset-manifest.csv").decode("utf-8")
                 self.assertIn("sha256:" + "c" * 64 + ",session-1", manifest)
+                self.assertIn("annotation_file,annotation_image_id", manifest)
+                self.assertIn("annotations/instances_draft.json,1,recurve,left_side", manifest)
                 self.assertIn("images/recurvo_frame_000001.jpg", archive.namelist())
 
 
