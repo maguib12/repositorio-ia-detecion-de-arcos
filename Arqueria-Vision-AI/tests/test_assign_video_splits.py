@@ -19,7 +19,7 @@ class VideoSplitAssignmentTests(unittest.TestCase):
                     "source_sha256": digest,
                     "session_id": sessions[frame] if sessions else f"session-{frame}",
                     "split": "quarantine",
-                    "archery_profile": "recurvo",
+                    "archery_profile": "recurve",
                 })
 
     def test_assigns_groups_deterministically_and_preserves_input(self):
@@ -28,8 +28,8 @@ class VideoSplitAssignmentTests(unittest.TestCase):
             source, first, second = root / "in.csv", root / "out1.csv", root / "out2.csv"
             digests = [f"{i:064x}" for i in range(10)]
             self._write_manifest(source, digests)
-            report = assign_splits(source, first, "recurvo")
-            assign_splits(source, second, "recurvo")
+            report = assign_splits(source, first, "recurve")
+            assign_splits(source, second, "recurve")
             self.assertEqual(first.read_bytes(), second.read_bytes())
             self.assertEqual(report["independent_video_session_groups"], 10)
             with source.open(newline="", encoding="utf-8") as handle:
@@ -44,7 +44,7 @@ class VideoSplitAssignmentTests(unittest.TestCase):
             source, output = root / "in.csv", root / "out.csv"
             digests = [f"{i:064x}" for i in range(5)]
             self._write_manifest(source, digests, ["session-A", "session-A", "session-B", "session-C", "session-D"])
-            assign_splits(source, output, "recurvo")
+            assign_splits(source, output, "recurve")
             with output.open(newline="", encoding="utf-8") as handle:
                 rows = list(csv.DictReader(handle))
             self.assertEqual(rows[0]["split"], rows[1]["split"])
@@ -62,7 +62,7 @@ class VideoSplitAssignmentTests(unittest.TestCase):
                 writer.writeheader()
                 writer.writerows(rows)
             with self.assertRaisesRegex(ValueError, "source_video_id is missing"):
-                assign_splits(source, output, "recurvo")
+                assign_splits(source, output, "recurve")
             self.assertFalse(output.exists())
 
     def test_requires_three_independent_groups(self):
@@ -71,7 +71,7 @@ class VideoSplitAssignmentTests(unittest.TestCase):
             source, output = root / "in.csv", root / "out.csv"
             self._write_manifest(source, ["a" * 64, "b" * 64], ["same", "same"])
             with self.assertRaisesRegex(ValueError, "At least 3"):
-                assign_splits(source, output, "recurvo")
+                assign_splits(source, output, "recurve")
 
 
 if __name__ == "__main__":
