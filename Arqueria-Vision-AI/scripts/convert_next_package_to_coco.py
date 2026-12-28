@@ -102,7 +102,7 @@ def convert_package(input_path, output_path):
             "description": "Arqueria Vision Next v2 conversion - DRAFT",
             "version": "draft-1",
             "status": "draft_not_training_ready",
-            "profile": bow,
+            "profile": profile_name,
         },
         "licenses": [],
         "images": images,
@@ -129,14 +129,14 @@ def convert_package(input_path, output_path):
             "camera_view": view_names[ann["view"]],
         })
     csv_buffer = io.StringIO()
-    fields = list(manifest_rows[0].keys())
+    fields = ["frame_id", "source_video_id", "session_id", "archer_id", "frame_index", "timestamp_ms", "image_path", "split", "annotation_file", "annotation_image_id", "review_status", "source_sha256", "frame_sha256", "archery_profile", "camera_view"]
     writer = csv.DictWriter(csv_buffer, fieldnames=fields)
     writer.writeheader()
     writer.writerows(manifest_rows)
 
     conversion_report = {
         "status": "draft_not_training_ready",
-        "profile": bow,
+        "profile": profile_name,
         "source_package": input_path.name,
         "image_count": len(images),
         "annotation_count": len(annotations),
