@@ -116,7 +116,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--profile", choices=("recurvo", "compuesto"), required=True)
+    parser.add_argument("--profile", choices=("recurve", "compound"), required=True)
     args = parser.parse_args()
     try:
         import json
