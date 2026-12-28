@@ -45,6 +45,10 @@ class NextPackageConversionTests(unittest.TestCase):
             }
             package["annotations"][0]["sourceVideo"] = {"id": "sha256:" + "c" * 64,
                 "sha256": "c" * 64, "mimeType": "video/mp4", "size": 2048, "durationMs": 9000}
+            second = json.loads(json.dumps(package["annotations"][0]))
+            second["id"] = "ann2"
+            second["objects"][0]["id"] = "obj2"
+            package["annotations"].append(second)
             source.write_text(json.dumps(package), encoding="utf-8")
             report = convert_package(source, output)
             self.assertEqual(report["status"], "draft_not_training_ready")
@@ -53,6 +57,8 @@ class NextPackageConversionTests(unittest.TestCase):
                 keypoints = json.loads(archive.read("annotations/keypoints_auxiliary.json"))
                 self.assertEqual(coco["annotations"][0]["bbox"], [10.0, 16.0, 70.0, 56.0])
                 self.assertEqual(coco["annotations"][0]["category_id"], 1)
+                self.assertEqual(len(coco["images"]), 1)
+                self.assertEqual(len(coco["annotations"]), 2)
                 self.assertEqual(coco["images"][0]["frame_sha256"], hashlib.sha256(b"\xff\xd8\xff\xd9").hexdigest())
                 self.assertEqual(len(keypoints), 1)
                 self.assertEqual(coco["images"][0]["source_video_id"], "sha256:" + "c" * 64)
@@ -62,6 +68,7 @@ class NextPackageConversionTests(unittest.TestCase):
                 self.assertIn("annotation_file,annotation_image_id", manifest)
                 self.assertIn("annotations/instances_draft.json,1,approved,", manifest)
                 self.assertIn(",recurve,front", manifest)
+                self.assertEqual(len(manifest.strip().splitlines()), 2)
                 self.assertIn("images/recurvo_frame_000001.jpg", archive.namelist())
 
 
