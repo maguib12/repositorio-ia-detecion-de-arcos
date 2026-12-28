@@ -60,7 +60,7 @@ class NextPackageConversionTests(unittest.TestCase):
                 self.assertEqual(len(coco["images"]), 1)
                 self.assertEqual(len(coco["annotations"]), 2)
                 self.assertEqual(coco["images"][0]["frame_sha256"], hashlib.sha256(b"\xff\xd8\xff\xd9").hexdigest())
-                self.assertEqual(len(keypoints), 1)
+                self.assertEqual(len(keypoints), 2)
                 self.assertEqual(coco["images"][0]["source_video_id"], "sha256:" + "c" * 64)
                 self.assertEqual(coco["images"][0]["source_sha256"], "c" * 64)
                 manifest = archive.read("dataset-manifest.csv").decode("utf-8")
