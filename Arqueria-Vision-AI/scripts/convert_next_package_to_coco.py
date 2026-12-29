@@ -21,7 +21,7 @@ except ImportError:
 
 
 def _pseudonym(value, namespace):
-    """Create a stable, non-reversible dataset identifier from a local app ID."""
+    """Create a stable, namespaced pseudonym; this is not anonymization."""
     if not isinstance(value, str) or not value.strip():
         raise ValueError(f"Missing {namespace} identifier; cannot pseudonymize it.")
     digest = hashlib.sha256((namespace + ":" + value).encode("utf-8")).hexdigest()
