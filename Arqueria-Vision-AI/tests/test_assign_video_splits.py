@@ -8,7 +8,7 @@ from scripts.assign_video_splits import assign_splits
 
 class VideoSplitAssignmentTests(unittest.TestCase):
     def _write_manifest(self, path, videos, sessions=None):
-        fields = ["frame_id", "source_video_id", "source_sha256", "session_id", "split", "archery_profile"]
+        fields = ["frame_id", "source_video_id", "source_sha256", "session_id", "split", "archery_profile", "review_status"]
         with path.open("w", newline="", encoding="utf-8") as handle:
             writer = csv.DictWriter(handle, fieldnames=fields)
             writer.writeheader()
@@ -20,6 +20,7 @@ class VideoSplitAssignmentTests(unittest.TestCase):
                     "session_id": sessions[frame] if sessions else f"session-{frame}",
                     "split": "quarantine",
                     "archery_profile": "recurve",
+                    "review_status": "approved",
                 })
 
     def test_assigns_groups_deterministically_and_preserves_input(self):
@@ -65,6 +66,37 @@ class VideoSplitAssignmentTests(unittest.TestCase):
                 assign_splits(source, output, "recurve")
             self.assertFalse(output.exists())
 
+    def test_rejects_unapproved_annotations(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source, output = root / "in.csv", root / "out.csv"
+            self._write_manifest(source, ["a" * 64, "b" * 64, "c" * 64])
+            with source.open(newline="", encoding="utf-8") as handle:
+                rows = list(csv.DictReader(handle))
+            rows[0]["review_status"] = "pending"
+            with source.open("w", newline="", encoding="utf-8") as handle:
+                writer = csv.DictWriter(handle, fieldnames=rows[0].keys())
+                writer.writeheader()
+                writer.writerows(rows)
+            with self.assertRaisesRegex(ValueError, "only human-approved"):
+                assign_splits(source, output, "recurve")
+            self.assertFalse(output.exists())
+
+    def test_rejects_missing_session_id(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source, output = root / "in.csv", root / "out.csv"
+            self._write_manifest(source, ["a" * 64, "b" * 64, "c" * 64])
+            with source.open(newline="", encoding="utf-8") as handle:
+                rows = list(csv.DictReader(handle))
+            rows[0]["session_id"] = ""
+            with source.open("w", newline="", encoding="utf-8") as handle:
+                writer = csv.DictWriter(handle, fieldnames=rows[0].keys())
+                writer.writeheader()
+                writer.writerows(rows)
+            with self.assertRaisesRegex(ValueError, "session_id is required"):
+                assign_splits(source, output, "recurve")
+            self.assertFalse(output.exists())
     def test_requires_three_independent_groups(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
