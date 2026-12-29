@@ -84,7 +84,10 @@ El adaptador Next v2 → COCO traslada `sourceVideo.id` a `images[].source_video
 `annotations/instances_draft.json` usa COCO Object Detection:
 - `images[].id` entero único; `file_name` relativo; `width` y `height` reales.
 - Cada imagen conserva como metadatos `frame_id`, `source_video_id`, `session_id`, `archer_id`, `timestamp_ms`, `archery_profile` y `camera_view`.
-- `categories` debe coincidir exactamente con `configs/classes.json`; no remapear IDs automáticamente.
+- `categories` debe coincidir exactamente con la configuración de clases aprobada y específica de la modalidad (`classes.recurvo.next-v2.json` o `classes.compuesto.next-v2.json`); nunca usar la configuración global provisional de 14 clases como sustituto.
+- La configuración del modelo conserva IDs internos contiguos desde 0. El conversor Next v2 → COCO asigna `category_id` desde 1, en el mismo orden; el validador de entrenamiento construye explícitamente el mapeo COCO → etiqueta interna. No remapear ni reordenar categorías automáticamente.
+- El `profile` de `info`, el `archery_profile` de cada imagen y la columna `archery_profile` del manifiesto deben coincidir con la modalidad de la configuración aprobada (`recurve` o `compound`). No mezclar modalidades en un mismo snapshot.
+- Las configuraciones actuales están en estado candidato y no habilitan congelamiento hasta que la revisión del paquete real apruebe explícitamente la taxonomía.
 - `annotations[].bbox` usa `[x,y,width,height]` en píxeles de la imagen original, con dimensiones positivas y dentro de los límites.
 - `image_id` y `category_id` deben existir en sus colecciones respectivas.
 - Los casos dudosos quedan en revisión y no se exportan como aprobados.
