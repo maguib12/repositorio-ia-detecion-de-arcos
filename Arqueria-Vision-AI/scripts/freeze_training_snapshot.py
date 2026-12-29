@@ -66,7 +66,9 @@ def build_snapshot(root, manifest, classes, profiles, export_contract, split_coc
         class_config = json.loads(config_paths["classes"].read_text(encoding="utf-8"))
     except (UnicodeError, json.JSONDecodeError) as exc:
         raise ValueError(f"Invalid classes configuration: {exc}") from exc
-    configured_classes = class_config.get("classes") if isinstance(class_config, dict) else None
+    if not isinstance(class_config, dict) or class_config.get("status") != "approved":
+        raise ValueError("Model classes configuration must have status approved before snapshot freeze.")
+    configured_classes = class_config.get("classes")
     if not isinstance(configured_classes, list) or not configured_classes:
         raise ValueError("Classes configuration must contain a non-empty classes list.")
     expected_categories = []
