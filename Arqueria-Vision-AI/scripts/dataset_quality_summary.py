@@ -39,8 +39,8 @@ def build_summary(readiness=None, annotation_quality=None, frame_quality=None,
             blockers.append({"source": "readiness", "code": "readiness_blocked",
                              "message": "Training readiness report is BLOCKED."})
     else:
-        warnings.append({"source": "readiness", "code": "report_not_supplied",
-                         "message": "Training readiness report was not supplied; readiness is unverified."})
+        blockers.append({"source": "readiness", "code": "report_not_supplied",
+                         "message": "Training readiness report is required; readiness is unverified."})
 
     if annotation_quality is not None:
         sources["annotation_quality"] = True
@@ -116,8 +116,8 @@ def build_summary(readiness=None, annotation_quality=None, frame_quality=None,
             blockers.append({"source": "split_leakage", "code": "video_session_split_leakage",
                              "message": f"{leaked_total} video/session group(s) cross dataset splits."})
     else:
-        warnings.append({"source": "split_leakage", "code": "report_not_supplied",
-                         "message": "Video/session leakage report was not supplied; split isolation is unverified."})
+        blockers.append({"source": "split_leakage", "code": "report_not_supplied",
+                         "message": "Video/session leakage report is required; split isolation is unverified."})
 
     if checklist is not None:
         sources["checklist"] = True
