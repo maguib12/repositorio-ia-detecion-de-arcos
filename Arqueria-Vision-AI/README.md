@@ -56,7 +56,7 @@ Se usará la rama RT-DETRv2 PyTorch. Antes de ejecutar entrenamiento, se debe fi
 
 ## Clases iniciales
 
-Ver `configs/classes.json`. La taxonomía es una primera propuesta y debe reconciliarse con los nombres exactos usados por las anotaciones existentes antes de convertir datos.
+Ver `configs/classes.json` para la propuesta global histórica de 14 clases. Para el contrato detallado de Arquería Visión Next v2 se añadieron `configs/classes.recurvo.next-v2.json` (16 clases) y `configs/classes.compuesto.next-v2.json` (24 clases). Ambas permanecen como candidatas hasta validar un paquete real y aprobar formalmente la taxonomía; el congelamiento del dataset exige `status: approved` y correspondencia exacta con COCO.
 
 ## Datos
 
