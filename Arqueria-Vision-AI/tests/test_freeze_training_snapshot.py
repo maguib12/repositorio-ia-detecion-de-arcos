@@ -83,6 +83,11 @@ class FreezeTrainingSnapshotTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "source_video_id does not match source_sha256"):
             self.call()
 
+    def test_exact_duplicate_frame_across_splits_is_rejected(self):
+        (self.root / "images" / "frame-val.jpg").write_bytes(b"synthetic-image")
+        with self.assertRaisesRegex(ValueError, "Exact duplicate frame content crosses splits"):
+            self.call()
+
     def test_missing_image_is_rejected(self):
         rows = list(csv.reader(self.manifest.open(encoding="utf-8")))[1:]
         rows[0][4] = "images/missing.jpg"
