@@ -77,12 +77,19 @@ def build_snapshot(root, manifest, classes, profiles, export_contract, split_coc
     if not isinstance(configured_classes, list) or not configured_classes:
         raise ValueError("Classes configuration must contain a non-empty classes list.")
     expected_categories = []
+    configured_ids, configured_names = [], []
     for item in configured_classes:
-        if not isinstance(item, dict) or not isinstance(item.get("id"), int) or not isinstance(item.get("name"), str):
-            raise ValueError("Each configured class must contain an integer id and a string name.")
-        expected_categories.append({"id": item["id"] + 1, "name": item["name"]})
-    if len({item["id"] for item in expected_categories}) != len(expected_categories) or len({item["name"] for item in expected_categories}) != len(expected_categories):
-        raise ValueError("Configured class IDs and names must be unique.")
+        if (not isinstance(item, dict) or not isinstance(item.get("id"), int)
+                or isinstance(item.get("id"), bool) or not isinstance(item.get("name"), str)
+                or not item["name"].strip()):
+            raise ValueError("Each configured class must contain a non-boolean integer id and a non-empty name.")
+        configured_ids.append(item["id"])
+        configured_names.append(item["name"].strip())
+        expected_categories.append({"id": item["id"] + 1, "name": item["name"].strip()})
+    if configured_ids != list(range(len(configured_classes))):
+        raise ValueError("Configured class IDs must be contiguous from zero and follow list order.")
+    if len(set(configured_names)) != len(configured_names):
+        raise ValueError("Configured class names must be unique.")
 
     coco_index = {}
     manifest_image_ids = {split: set() for split in coco_paths}
