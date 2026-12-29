@@ -9,7 +9,8 @@ class DatasetQualitySummaryTests(unittest.TestCase):
             readiness={"status": "READY", "summary": {"images": 10, "annotations": 20},
                        "issues": []},
             split_duplicates={"exact_cross_split_pairs": 1,
-                              "perceptual_cross_split_candidates": 2})
+                              "perceptual_cross_split_candidates": 2},
+            split_leakage={"groups": {}, "leaked_groups": {}, "total_leaked_groups": 0})
         self.assertEqual(report["status"], "BLOCKED")
         self.assertEqual(report["summary"]["blockers"], 1)
         self.assertEqual(report["summary"]["warnings"], 2)
@@ -24,8 +25,12 @@ class DatasetQualitySummaryTests(unittest.TestCase):
         self.assertIn("video_session_split_leakage", {x["code"] for x in report["issues"]})
 
     def test_perceptual_candidates_are_warnings(self):
-        report = build_summary(split_duplicates={
-            "exact_cross_split_pairs": 0, "perceptual_cross_split_candidates": 3})
+        report = build_summary(
+            readiness={"status": "READY", "summary": {"images": 10, "annotations": 20},
+                       "issues": []},
+            split_duplicates={"exact_cross_split_pairs": 0,
+                              "perceptual_cross_split_candidates": 3},
+            split_leakage={"groups": {}, "leaked_groups": {}, "total_leaked_groups": 0})
         self.assertEqual(report["status"], "READY_WITH_WARNINGS")
         self.assertTrue(report["ready"])
 
