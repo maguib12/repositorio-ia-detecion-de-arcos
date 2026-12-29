@@ -43,6 +43,15 @@ class ManifestTests(unittest.TestCase):
         self.write([self.row, second])
         self.assertTrue(any("session_id 'sess-a'" in e for e in validate_manifest(self.csv_path, self.root)))
 
+    def test_rejects_pending_annotations_in_training_split(self):
+        self.write([dict(self.row, review_status="pending")])
+        self.assertTrue(any("only human-approved annotations" in error
+                            for error in validate_manifest(self.csv_path, self.root)))
+
+    def test_rejects_rejected_annotations_in_validation_split(self):
+        self.write([dict(self.row, split="val", review_status="rejected")])
+        self.assertTrue(any("only human-approved annotations" in error
+                            for error in validate_manifest(self.csv_path, self.root)))
     def test_rejects_duplicate_frame_id(self):
         self.write([self.row, self.row])
         self.assertTrue(any("duplicate frame_id" in e for e in validate_manifest(self.csv_path, self.root)))
