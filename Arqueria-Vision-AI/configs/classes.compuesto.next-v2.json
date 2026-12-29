@@ -1,0 +1,130 @@
+{
+  "schema_version": "1.0.0",
+  "task": "object_detection",
+  "profile": "compuesto",
+  "source_taxonomy": "Arqueria Vision Next v2",
+  "status": "candidate_pending_real_package_validation",
+  "classes": [
+    {
+      "id": 0,
+      "name": "string",
+      "display_name": "Cuerda"
+    },
+    {
+      "id": 1,
+      "name": "upperLimb",
+      "display_name": "Pala superior"
+    },
+    {
+      "id": 2,
+      "name": "lowerLimb",
+      "display_name": "Pala inferior"
+    },
+    {
+      "id": 3,
+      "name": "riser",
+      "display_name": "Cuerpo del arco"
+    },
+    {
+      "id": 4,
+      "name": "grip",
+      "display_name": "Empuñadura"
+    },
+    {
+      "id": 5,
+      "name": "arrow",
+      "display_name": "Flecha"
+    },
+    {
+      "id": 6,
+      "name": "arrowRest",
+      "display_name": "Reposaflechas"
+    },
+    {
+      "id": 7,
+      "name": "nockingPoint",
+      "display_name": "Punto de enfleche"
+    },
+    {
+      "id": 8,
+      "name": "stabilizer",
+      "display_name": "Estabilizador"
+    },
+    {
+      "id": 9,
+      "name": "longStabilizer",
+      "display_name": "Estabilizador largo"
+    },
+    {
+      "id": 10,
+      "name": "sideStabilizer",
+      "display_name": "Estabilizador lateral"
+    },
+    {
+      "id": 11,
+      "name": "upperCable",
+      "display_name": "Cable superior"
+    },
+    {
+      "id": 12,
+      "name": "lowerCable",
+      "display_name": "Cable inferior"
+    },
+    {
+      "id": 13,
+      "name": "upperCam",
+      "display_name": "Leva superior"
+    },
+    {
+      "id": 14,
+      "name": "lowerCam",
+      "display_name": "Leva inferior"
+    },
+    {
+      "id": 15,
+      "name": "sight",
+      "display_name": "Visor"
+    },
+    {
+      "id": 16,
+      "name": "peepSight",
+      "display_name": "Peep sight"
+    },
+    {
+      "id": 17,
+      "name": "dLoop",
+      "display_name": "D-loop"
+    },
+    {
+      "id": 18,
+      "name": "releaseAid",
+      "display_name": "Disparador mecánico"
+    },
+    {
+      "id": 19,
+      "name": "cableGuard",
+      "display_name": "Guía de cables"
+    },
+    {
+      "id": 20,
+      "name": "cableSlide",
+      "display_name": "Deslizador de cable"
+    },
+    {
+      "id": 21,
+      "name": "idlerWheel",
+      "display_name": "Rueda loca"
+    },
+    {
+      "id": 22,
+      "name": "limbBolt",
+      "display_name": "Tornillo de pala"
+    },
+    {
+      "id": 23,
+      "name": "stringServing",
+      "display_name": "Forro de cuerda"
+    }
+  ],
+  "note": "Taxonomía exacta de Next v2. No autoriza entrenamiento hasta validar paquete real, anotaciones y mapping del modelo."
+}
