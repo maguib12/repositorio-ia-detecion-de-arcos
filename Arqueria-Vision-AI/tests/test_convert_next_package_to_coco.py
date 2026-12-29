@@ -6,7 +6,7 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from scripts.convert_next_package_to_coco import convert_package
+from scripts.convert_next_package_to_coco import convert_package, _session_pseudonym
 
 
 class NextPackageConversionTests(unittest.TestCase):
@@ -92,6 +92,17 @@ class NextPackageConversionTests(unittest.TestCase):
                     self.assertNotIn(private_id, exported_bytes)
 
 
+    def test_session_pseudonym_is_stable_and_scoped_to_athlete(self):
+        first = _session_pseudonym("athlete-1", "session-1")
+        repeated = _session_pseudonym("athlete-1", "session-1")
+        other_athlete = _session_pseudonym("athlete-2", "session-1")
+        other_session = _session_pseudonym("athlete-1", "session-2")
+        self.assertEqual(first, repeated)
+        self.assertNotEqual(first, other_athlete)
+        self.assertNotEqual(first, other_session)
+        self.assertTrue(first.startswith("session_"))
+        self.assertNotIn("athlete-1", first)
+        self.assertNotIn("session-1", first)
     def test_rejects_reused_asset_with_inconsistent_dimensions(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
