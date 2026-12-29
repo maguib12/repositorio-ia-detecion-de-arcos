@@ -13,6 +13,16 @@ Además, el esquema de Next usa cajas normalizadas `x1,y1,x2,y2` y keypoints por
 - Recurvo (16): `string`, `upperLimb`, `lowerLimb`, `riser`, `grip`, `arrow`, `arrowRest`, `nockingPoint`, `stabilizer`, `longStabilizer`, `sideStabilizer`, `sight`, `clicker`, `plunger`, `fingerTab`, `stringServing`.
 - Compuesto (24): `string`, `upperLimb`, `lowerLimb`, `riser`, `grip`, `arrow`, `arrowRest`, `nockingPoint`, `stabilizer`, `longStabilizer`, `sideStabilizer`, `upperCable`, `lowerCable`, `upperCam`, `lowerCam`, `sight`, `peepSight`, `dLoop`, `releaseAid`, `cableGuard`, `cableSlide`, `idlerWheel`, `limbBolt`, `stringServing`.
 
+## Configuraciones candidatas separadas (Next v2)
+
+Se añadieron dos archivos de configuración que conservan el orden y los nombres exactos de las clases del exportador Next v2:
+
+- `configs/classes.recurvo.next-v2.json`: 16 clases, IDs internos contiguos 0–15.
+- `configs/classes.compuesto.next-v2.json`: 24 clases, IDs internos contiguos 0–23.
+
+Ambas configuraciones están marcadas `candidate_pending_real_package_validation`. Son candidatas de taxonomía, no configuraciones aprobadas de entrenamiento. El conversor COCO asigna IDs de categoría desde 1, por lo que el snapshot compara cada categoría COCO con el ID de configuración + 1 y exige igualdad exacta de nombres y orden.
+
+El congelamiento del snapshot ahora exige `status: approved` en el archivo de clases. No se debe cambiar el estado de estas configuraciones hasta validar un paquete real autorizado, inspeccionar etiquetas y confirmar que el orden coincide con el mapping del modelo. La configuración global de 14 clases permanece intacta y no se debe usar para estos paquetes detallados.
 ## Taxonomía actual del detector (14)
 
 `bow`, `upper_limb`, `lower_limb`, `string`, `cable`, `riser`, `sight`, `arrow`, `rest`, `stabilizer`, `clicker`, `plunger`, `peep_sight`, `d_loop`.
