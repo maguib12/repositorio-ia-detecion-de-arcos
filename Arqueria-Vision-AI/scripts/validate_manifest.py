@@ -92,6 +92,8 @@ def validate_manifest(manifest_path, dataset_root, check_files=False):
             status = row.get("review_status", "").strip().lower()
             if status and status not in STATUSES:
                 fail(f"invalid review_status '{status}'.")
+            if split in {"train", "val", "test"} and status != "approved":
+                fail("only human-approved annotations may appear in train/val/test splits.")
 
             for col in ("frame_index", "timestamp_ms", "annotation_image_id"):
                 value = row.get(col, "").strip()
