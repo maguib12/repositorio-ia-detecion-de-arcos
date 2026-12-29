@@ -20,6 +20,14 @@ except ImportError:
     from validate_next_package import validate_package
 
 
+def _pseudonym(value, namespace):
+    """Create a stable, non-reversible dataset identifier from a local app ID."""
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"Missing {namespace} identifier; cannot pseudonymize it.")
+    digest = hashlib.sha256((namespace + ":" + value).encode("utf-8")).hexdigest()
+    return namespace + "_" + digest[:24]
+
+
 def convert_package(input_path, output_path):
     input_path = Path(input_path)
     output_path = Path(output_path)
@@ -66,8 +74,8 @@ def convert_package(input_path, output_path):
                 "frame_id": ann["id"],
                 "source_video_id": ann.get("sourceVideo", {}).get("id") if isinstance(ann.get("sourceVideo"), dict) else None,
                 "source_sha256": ann.get("sourceVideo", {}).get("sha256") if isinstance(ann.get("sourceVideo"), dict) else None,
-                "session_id": ann["sequenceId"],
-                "archer_id": ann["athleteId"],
+                "session_id": _pseudonym(ann["sequenceId"], "session"),
+                "archer_id": _pseudonym(ann["athleteId"], "archer"),
                 "timestamp_ms": ann["timestampMs"],
                 "archery_profile": profile_name,
                 "camera_view": view_names[ann["view"]],
