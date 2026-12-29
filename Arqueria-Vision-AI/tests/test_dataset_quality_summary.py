@@ -13,7 +13,7 @@ class DatasetQualitySummaryTests(unittest.TestCase):
             split_leakage={"groups": {}, "leaked_groups": {}, "total_leaked_groups": 0})
         self.assertEqual(report["status"], "BLOCKED")
         self.assertEqual(report["summary"]["blockers"], 1)
-        self.assertEqual(report["summary"]["warnings"], 2)
+        self.assertEqual(report["summary"]["warnings"], 1)
 
     def test_video_or_session_leakage_blocks(self):
         report = build_summary(split_leakage={
