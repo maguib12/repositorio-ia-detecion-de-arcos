@@ -16,7 +16,7 @@ class FreezeTrainingSnapshotTests(unittest.TestCase):
         (self.root / "images" / "frame.jpg").write_bytes(b"synthetic-image")
         (self.root / "images" / "frame-val.jpg").write_bytes(b"synthetic-val-image")
         self.classes = self.root / "classes.json"
-        self.classes.write_text('{"classes":[{"id":0,"name":"bow"}]}', encoding="utf-8")
+        self.classes.write_text('{"status":"approved","classes":[{"id":0,"name":"bow"}]}', encoding="utf-8")
         self.profiles = self.root / "profiles.json"
         self.profiles.write_text('{"profiles":{"recurve":{"components":[]}}}', encoding="utf-8")
         self.contract = self.root / "contract.json"
@@ -83,6 +83,10 @@ class FreezeTrainingSnapshotTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "source_video_id does not match source_sha256"):
             self.call()
 
+    def test_unapproved_taxonomy_cannot_freeze_snapshot(self):
+        self.classes.write_text('{"status":"candidate","classes":[{"id":0,"name":"bow"}]}', encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "status approved"):
+            self.call()
     def test_coco_taxonomy_must_match_model_classes(self):
         data = json.loads(self.val.read_text(encoding="utf-8"))
         data["categories"] = [{"id": 1, "name": "upper_limb"}]
