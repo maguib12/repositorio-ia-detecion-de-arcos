@@ -25,6 +25,8 @@ El manifiesto usa las columnas definidas en `DATA_INGESTION_CONTRACT.md`, inclui
 
 ## Procedencia y privacidad
 
+Los identificadores locales de arquero y secuencia se convierten de forma determinista en seudónimos SHA-256 con prefijos `archer_` y `session_` antes de escribir el manifiesto y los metadatos COCO. Esto mantiene la agrupación reproducible entre exportaciones sin copiar directamente los IDs locales. Es seudonimización, no anonimización: los datos siguen siendo sensibles y deben almacenarse en un entorno privado; si se requiere resistencia frente a ataques de diccionario, debe añadirse una clave secreta gestionada fuera del repositorio.
+
 El exportador de Next puede adjuntar `sourceVideo` con ID estable y SHA-256 verificado del vídeo. El conversor conserva `source_video_id` y `source_sha256` cuando están presentes y deja los campos vacíos cuando no hay procedencia verificada. Calcula SHA-256 de cada imagen exportada. No copia vídeos originales, Blobs ni rutas locales al ZIP.
 
 No inventar hashes ni rellenar procedencia usando nombres de archivo. Los datos sin procedencia verificable permanecen en cuarentena y no pueden entrar a particiones de entrenamiento.
