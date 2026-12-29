@@ -24,12 +24,12 @@ class FreezeTrainingSnapshotTests(unittest.TestCase):
         self.coco = self.root / "annotations" / "train.json"
         self.coco.write_text(json.dumps({
             "images": [{"id": 1, "file_name": "../images/frame.jpg"}],
-            "annotations": [{"id": 1, "image_id": 1, "category_id": 0}],
-            "categories": [{"id": 0, "name": "bow"}]}), encoding="utf-8")
+            "annotations": [{"id": 1, "image_id": 1, "category_id": 1}],
+            "categories": [{"id": 1, "name": "bow"}]}), encoding="utf-8")
         self.val = self.root / "annotations" / "val.json"
         self.val.write_text(json.dumps({
             "images": [{"id": 2, "file_name": "../images/frame-val.jpg"}],
-            "annotations": [{"id": 2, "image_id": 2, "category_id": 0}],
+            "annotations": [{"id": 2, "image_id": 2, "category_id": 1}],
             "categories": [{"id": 0, "name": "bow"}]}), encoding="utf-8")
         self.manifest = self.root / "manifest.csv"
         self.write_manifest([
@@ -83,6 +83,12 @@ class FreezeTrainingSnapshotTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "source_video_id does not match source_sha256"):
             self.call()
 
+    def test_coco_taxonomy_must_match_model_classes(self):
+        data = json.loads(self.val.read_text(encoding="utf-8"))
+        data["categories"] = [{"id": 1, "name": "upper_limb"}]
+        self.val.write_text(json.dumps(data), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "COCO categories do not exactly match"):
+            self.call()
     def test_exact_duplicate_frame_across_splits_is_rejected(self):
         (self.root / "images" / "frame-val.jpg").write_bytes(b"synthetic-image")
         with self.assertRaisesRegex(ValueError, "Exact duplicate frame content crosses splits"):
