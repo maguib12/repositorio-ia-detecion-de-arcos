@@ -28,6 +28,16 @@ def _pseudonym(value, namespace):
     return namespace + "_" + digest[:24]
 
 
+def _session_pseudonym(athlete_id, sequence_id):
+    """Keep each athlete's session namespace distinct without exposing local IDs."""
+    if not isinstance(athlete_id, str) or not athlete_id.strip():
+        raise ValueError("Missing athlete identifier; cannot pseudonymize session.")
+    if not isinstance(sequence_id, str) or not sequence_id.strip():
+        raise ValueError("Missing sequence identifier; cannot pseudonymize session.")
+    identity = json.dumps([athlete_id, sequence_id], ensure_ascii=False, separators=(",", ":"))
+    return _pseudonym(identity, "session")
+
+
 def convert_package(input_path, output_path):
     input_path = Path(input_path)
     output_path = Path(output_path)
@@ -74,7 +84,7 @@ def convert_package(input_path, output_path):
                 "frame_id": _pseudonym(ann["id"], "frame"),
                 "source_video_id": ann.get("sourceVideo", {}).get("id") if isinstance(ann.get("sourceVideo"), dict) else None,
                 "source_sha256": ann.get("sourceVideo", {}).get("sha256") if isinstance(ann.get("sourceVideo"), dict) else None,
-                "session_id": _pseudonym(ann["sequenceId"], "session"),
+                "session_id": _session_pseudonym(ann["athleteId"], ann["sequenceId"]),
                 "archer_id": _pseudonym(ann["athleteId"], "archer"),
                 "timestamp_ms": ann["timestampMs"],
                 "archery_profile": profile_name,
