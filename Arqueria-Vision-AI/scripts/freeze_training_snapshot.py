@@ -62,9 +62,34 @@ def build_snapshot(root, manifest, classes, profiles, export_contract, split_coc
     if not {"train", "val"}.issubset(coco_paths):
         raise ValueError("train and val COCO files are required")
 
+    try:
+        class_config = json.loads(config_paths["classes"].read_text(encoding="utf-8"))
+    except (UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"Invalid classes configuration: {exc}") from exc
+    configured_classes = class_config.get("classes") if isinstance(class_config, dict) else None
+    if not isinstance(configured_classes, list) or not configured_classes:
+        raise ValueError("Classes configuration must contain a non-empty classes list.")
+    expected_categories = []
+    for item in configured_classes:
+        if not isinstance(item, dict) or not isinstance(item.get("id"), int) or not isinstance(item.get("name"), str):
+            raise ValueError("Each configured class must contain an integer id and a string name.")
+        expected_categories.append({"id": item["id"] + 1, "name": item["name"]})
+    if len({item["id"] for item in expected_categories}) != len(expected_categories) or len({item["name"] for item in expected_categories}) != len(expected_categories):
+        raise ValueError("Configured class IDs and names must be unique.")
+
     coco_index = {}
     manifest_image_ids = {split: set() for split in coco_paths}
     for split, data in coco_data.items():
+        actual_categories = data["categories"]
+        normalized_categories = [
+            {"id": item.get("id"), "name": item.get("name")}
+            for item in actual_categories if isinstance(item, dict)
+        ]
+        if len(normalized_categories) != len(actual_categories) or normalized_categories != expected_categories:
+            raise ValueError(
+                f"{split}: COCO categories do not exactly match the supplied model classes configuration; "
+                "use an approved modality-specific classes file with contiguous Next class mapping."
+            )
         images = {}
         for image in data["images"]:
             ident = image.get("id")
