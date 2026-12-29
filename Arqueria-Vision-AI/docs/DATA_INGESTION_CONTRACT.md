@@ -112,7 +112,15 @@ python scripts/check_split_leakage.py --help
 python scripts/audit_split_duplicates.py --help
 ```
 
-Después se ejecutan auditorías de calidad, se asignan particiones por vídeo/sesión, se congela el snapshot y recién entonces se permite entrenar. No asumir parámetros de CLI no documentados por cada script.
+Después se ejecutan auditorías de calidad, se asignan particiones por vídeo/sesión, se congela el snapshot y recién entonces se permite entrenar.
+
+Antes de congelar, generar también un informe descriptivo de cobertura y diversidad:
+
+```bash
+python scripts/dataset_coverage_report.py --classes configs/classes.recurvo.next-v2.json --manifest dataset-manifest.csv --coco annotations/train.json annotations/val.json annotations/test.json --min-instances 50 --min-images 20 --json-out reports/recurve-coverage.json
+```
+
+Usar la configuración y los archivos COCO de una sola modalidad por ejecución. Los umbrales de 50 instancias y 20 imágenes por clase son objetivos internos orientativos, configurables y no constituyen una garantía estadística ni una condición automática de entrenamiento. El informe desglosa instancias, imágenes, sesiones, vídeos, vistas de cámara y perfiles por clase; las clases por debajo de los objetivos se marcan como advertencias, mientras que los enlaces de manifiesto inválidos se reportan como problemas de integridad. Revisar manualmente el informe y la distribución por sesión antes de aprobar un snapshot. No asumir parámetros de CLI no documentados por cada script.
 
 ## Responsabilidades
 
