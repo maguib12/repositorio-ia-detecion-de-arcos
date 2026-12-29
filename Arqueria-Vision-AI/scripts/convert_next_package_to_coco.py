@@ -71,7 +71,7 @@ def convert_package(input_path, output_path):
                 "frame_sha256": hashlib.sha256(raw).hexdigest(),
                 "width": ann["image"]["width"],
                 "height": ann["image"]["height"],
-                "frame_id": ann["id"],
+                "frame_id": _pseudonym(ann["id"], "frame"),
                 "source_video_id": ann.get("sourceVideo", {}).get("id") if isinstance(ann.get("sourceVideo"), dict) else None,
                 "source_sha256": ann.get("sourceVideo", {}).get("sha256") if isinstance(ann.get("sourceVideo"), dict) else None,
                 "session_id": _pseudonym(ann["sequenceId"], "session"),
@@ -94,13 +94,14 @@ def convert_package(input_path, output_path):
                 "bbox": [round(x, 4), round(y, 4), round(box_width, 4), round(box_height, 4)],
                 "area": round(box_width * box_height, 4),
                 "iscrowd": 0,
-                "attributes": {"source_annotation_id": ann["id"], "source_object_id": obj["id"]},
+                "attributes": {"source_annotation_id": _pseudonym(ann["id"], "annotation"),
+                              "source_object_id": _pseudonym(obj["id"], "object")},
             })
             auxiliary.append({
                 "image_id": image_id,
                 "annotation_id": len(annotations),
-                "source_annotation_id": ann["id"],
-                "source_object_id": obj["id"],
+                "source_annotation_id": _pseudonym(ann["id"], "annotation"),
+                "source_object_id": _pseudonym(obj["id"], "object"),
                 "class_name": obj["class"],
                 "keypoints_normalized": obj["keypoints"],
             })
@@ -130,7 +131,7 @@ def convert_package(input_path, output_path):
             continue
         manifest_by_asset[asset_id] = identity
         manifest_rows.append({
-            "frame_id": ann["id"],
+            "frame_id": _pseudonym(ann["id"], "frame"),
             "image_path": asset_metadata[ann["image"]["assetId"]]["image_path"],
             "frame_sha256": asset_metadata[ann["image"]["assetId"]]["frame_sha256"],
             "source_video_id": source.get("id", ""),
@@ -155,7 +156,7 @@ def convert_package(input_path, output_path):
     conversion_report = {
         "status": "draft_not_training_ready",
         "profile": profile_name,
-        "source_package": input_path.name,
+        "source_package": "next-v2-package.json",
         "image_count": len(images),
         "annotation_count": len(annotations),
         "category_count": len(classes),
