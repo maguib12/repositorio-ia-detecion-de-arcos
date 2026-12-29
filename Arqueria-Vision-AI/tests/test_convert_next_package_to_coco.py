@@ -76,6 +76,7 @@ class NextPackageConversionTests(unittest.TestCase):
                 self.assertNotEqual(coco["images"][0]["session_id"], "session-1")
                 manifest = archive.read("dataset-manifest.csv").decode("utf-8")
                 self.assertIn("sha256:" + "c" * 64 + ",session_", manifest)
+                self.assertIn("," + coco["images"][0]["session_id"] + ",", manifest)
                 self.assertIn(",archer_", manifest)
                 self.assertNotIn("athlete-1", manifest)
                 self.assertNotIn("session-1", manifest)
