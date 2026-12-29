@@ -87,6 +87,15 @@ class FreezeTrainingSnapshotTests(unittest.TestCase):
         self.classes.write_text('{"status":"candidate","classes":[{"id":0,"name":"bow"}]}', encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "status approved"):
             self.call()
+    def test_non_contiguous_class_ids_cannot_freeze_snapshot(self):
+        self.classes.write_text('{"status":"approved","profile":"recurvo","classes":[{"id":0,"name":"bow"},{"id":2,"name":"string"}]}', encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "contiguous from zero"):
+            self.call()
+
+    def test_boolean_class_id_cannot_freeze_snapshot(self):
+        self.classes.write_text('{"status":"approved","profile":"recurvo","classes":[{"id":true,"name":"bow"}]}', encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "non-boolean integer"):
+            self.call()
     def test_manifest_profile_must_match_model_classes(self):
         rows = list(csv.reader(self.manifest.open(encoding="utf-8")))[1:]
         rows[0][10] = "compound"
