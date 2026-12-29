@@ -10,7 +10,7 @@ from pathlib import Path
 SPLITS = {"train", "val", "test"}
 REQUIRED = {"frame_id", "source_video_id", "session_id", "archer_id",
             "image_path", "split", "annotation_file", "annotation_image_id",
-            "review_status", "source_sha256"}
+            "review_status", "source_sha256", "archery_profile"}
 
 
 def sha256_file(path):
@@ -62,9 +62,54 @@ def build_snapshot(root, manifest, classes, profiles, export_contract, split_coc
     if not {"train", "val"}.issubset(coco_paths):
         raise ValueError("train and val COCO files are required")
 
+    try:
+        class_config = json.loads(config_paths["classes"].read_text(encoding="utf-8"))
+    except (UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"Invalid classes configuration: {exc}") from exc
+    if not isinstance(class_config, dict) or class_config.get("status") != "approved":
+        raise ValueError("Model classes configuration must have status approved before snapshot freeze.")
+    profile_map = {"recurvo": "recurve", "compuesto": "compound"}
+    configured_profile = class_config.get("profile")
+    expected_profile = profile_map.get(configured_profile)
+    if expected_profile is None:
+        raise ValueError("Model classes configuration must declare profile recurvo or compuesto.")
+    configured_classes = class_config.get("classes")
+    if not isinstance(configured_classes, list) or not configured_classes:
+        raise ValueError("Classes configuration must contain a non-empty classes list.")
+    expected_categories = []
+    configured_ids, configured_names = [], []
+    for item in configured_classes:
+        if (not isinstance(item, dict) or not isinstance(item.get("id"), int)
+                or isinstance(item.get("id"), bool) or not isinstance(item.get("name"), str)
+                or not item["name"].strip()):
+            raise ValueError("Each configured class must contain a non-boolean integer id and a non-empty name.")
+        configured_ids.append(item["id"])
+        configured_names.append(item["name"].strip())
+        expected_categories.append({"id": item["id"] + 1, "name": item["name"].strip()})
+    if configured_ids != list(range(len(configured_classes))):
+        raise ValueError("Configured class IDs must be contiguous from zero and follow list order.")
+    if len(set(configured_names)) != len(configured_names):
+        raise ValueError("Configured class names must be unique.")
+
     coco_index = {}
     manifest_image_ids = {split: set() for split in coco_paths}
     for split, data in coco_data.items():
+        coco_profile = data.get("info", {}).get("profile") if isinstance(data.get("info"), dict) else None
+        if coco_profile != expected_profile:
+            raise ValueError(f"{split}: COCO profile does not match approved classes configuration ({expected_profile}).")
+        for image in data["images"]:
+            if image.get("archery_profile") != expected_profile:
+                raise ValueError(f"{split}: image profile does not match approved classes configuration ({expected_profile}).")
+        actual_categories = data["categories"]
+        normalized_categories = [
+            {"id": item.get("id"), "name": item.get("name")}
+            for item in actual_categories if isinstance(item, dict)
+        ]
+        if len(normalized_categories) != len(actual_categories) or normalized_categories != expected_categories:
+            raise ValueError(
+                f"{split}: COCO categories do not exactly match the supplied model classes configuration; "
+                "use an approved modality-specific classes file with contiguous Next class mapping."
+            )
         images = {}
         for image in data["images"]:
             ident = image.get("id")
@@ -76,6 +121,7 @@ def build_snapshot(root, manifest, classes, profiles, export_contract, split_coc
     rows = []
     frame_ids, image_paths, group_splits = set(), {}, {}
     video_hashes, hash_videos = {}, {}
+    frame_hash_splits = {}
     with manifest.open(newline="", encoding="utf-8-sig") as handle:
         reader = csv.DictReader(handle)
         if not reader.fieldnames or not REQUIRED.issubset(reader.fieldnames):
@@ -86,6 +132,8 @@ def build_snapshot(root, manifest, classes, profiles, export_contract, split_coc
                 continue
             if split not in SPLITS or split not in coco_paths:
                 raise ValueError(f"CSV line {line}: split '{split}' has no supplied COCO file")
+            if row["archery_profile"].strip().lower() != expected_profile:
+                raise ValueError(f"CSV line {line}: archery_profile does not match approved classes configuration ({expected_profile})")
             if row["review_status"].strip().lower() != "approved":
                 raise ValueError(f"CSV line {line}: frame {row['frame_id']} is not approved")
             frame_id = row["frame_id"].strip()
@@ -103,6 +151,8 @@ def build_snapshot(root, manifest, classes, profiles, export_contract, split_coc
             video, source_hash = row["source_video_id"].strip(), row["source_sha256"].strip().lower()
             if len(source_hash) != 64 or any(ch not in "0123456789abcdef" for ch in source_hash):
                 raise ValueError(f"CSV line {line}: invalid source_sha256")
+            if video != f"sha256:{source_hash}":
+                raise ValueError(f"CSV line {line}: source_video_id does not match source_sha256")
             if video in video_hashes and video_hashes[video] != source_hash:
                 raise ValueError(f"CSV line {line}: source_video_id maps to multiple source hashes")
             if source_hash in hash_videos and hash_videos[source_hash] != video:
@@ -131,9 +181,16 @@ def build_snapshot(root, manifest, classes, profiles, export_contract, split_coc
             coco_image = (image_path.parent / image["file_name"]).resolve()
             if image_path != coco_image:
                 raise ValueError(f"CSV line {line}: manifest image_path differs from COCO file_name")
+            frame_digest = sha256_file(image_path)
+            previous_split = frame_hash_splits.setdefault(frame_digest, split)
+            if previous_split != split:
+                raise ValueError(
+                    f"Exact duplicate frame content crosses splits: SHA-256 {frame_digest} "
+                    f"appears in {previous_split} and {split}"
+                )
             rows.append({
                 "frame_id": frame_id, "split": split, "source_video_id": video,
-                "session_id": row["session_id"].strip(), "frame_sha256": sha256_file(image_path),
+                "session_id": row["session_id"].strip(), "frame_sha256": frame_digest,
             })
 
     for split, images in coco_index.items():

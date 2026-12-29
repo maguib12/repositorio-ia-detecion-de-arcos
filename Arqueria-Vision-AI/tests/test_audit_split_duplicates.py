@@ -66,6 +66,25 @@ class AuditSplitDuplicatesTests(unittest.TestCase):
         self.assertEqual(report["exact_cross_split_pairs"], 0)
         self.assertEqual(report["perceptual_cross_split_candidates"], 1)
 
+    def test_rejects_empty_frame_id(self):
+        image = np.zeros((64, 64), dtype=np.uint8)
+        self.add_image("a.png", "train", image, "")
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError, "frame_id must be non-empty and unique"):
+            audit_split_duplicates(self.manifest, self.root)
+
+    def test_rejects_duplicate_frame_id(self):
+        image = np.zeros((64, 64), dtype=np.uint8)
+        self.add_image("a.png", "train", image, "same")
+        self.add_image("b.png", "val", image, "same")
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError, "frame_id must be non-empty and unique"):
+            audit_split_duplicates(self.manifest, self.root)
+
+    def test_rejects_invalid_threshold_in_python_api(self):
+        with self.assertRaisesRegex(ValueError, "distance_threshold must be an integer"):
+            audit_split_duplicates(self.manifest, self.root, distance_threshold=65)
+
     def test_quarantine_is_not_scanned(self):
         image = np.zeros((64, 64), dtype=np.uint8)
         self.add_image("a.png", "quarantine", image, "a")

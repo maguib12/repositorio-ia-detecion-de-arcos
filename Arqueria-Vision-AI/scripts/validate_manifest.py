@@ -48,7 +48,7 @@ def validate_manifest(manifest_path, dataset_root, check_files=False):
 
             split_value = row.get("split", "").strip().lower()
             for col in REQUIRED:
-                if col in {"annotation_file", "annotation_image_id"} and split_value == "quarantine":
+                if split_value == "quarantine" and col in {"source_video_id", "source_sha256", "annotation_file", "annotation_image_id"}:
                     continue
                 if row.get(col) is None or not row[col].strip():
                     fail(f"empty required value in '{col}'.")
@@ -92,6 +92,8 @@ def validate_manifest(manifest_path, dataset_root, check_files=False):
             status = row.get("review_status", "").strip().lower()
             if status and status not in STATUSES:
                 fail(f"invalid review_status '{status}'.")
+            if split in {"train", "val", "test"} and status != "approved":
+                fail("frame is not approved; only human-approved annotations may appear in train/val/test splits.")
 
             for col in ("frame_index", "timestamp_ms", "annotation_image_id"):
                 value = row.get(col, "").strip()
@@ -106,6 +108,8 @@ def validate_manifest(manifest_path, dataset_root, check_files=False):
             digest = row.get("source_sha256", "").strip().lower()
             if digest and not re.fullmatch(r"[0-9a-f]{64}", digest):
                 fail("'source_sha256' must be a 64-character SHA-256 hex digest.")
+            elif video and digest and video != f"sha256:{digest}":
+                fail("'source_video_id' must equal 'sha256:' plus the source_sha256 digest.")
             frame_digest = row.get("frame_sha256", "").strip().lower()
             if frame_digest and not re.fullmatch(r"[0-9a-f]{64}", frame_digest):
                 fail("'frame_sha256' must be a 64-character SHA-256 hex digest.")

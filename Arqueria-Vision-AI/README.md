@@ -56,7 +56,7 @@ Se usará la rama RT-DETRv2 PyTorch. Antes de ejecutar entrenamiento, se debe fi
 
 ## Clases iniciales
 
-Ver `configs/classes.json`. La taxonomía es una primera propuesta y debe reconciliarse con los nombres exactos usados por las anotaciones existentes antes de convertir datos.
+Ver `configs/classes.json` para la propuesta global histórica de 14 clases. Para el contrato detallado de Arquería Visión Next v2 se añadieron `configs/classes.recurvo.next-v2.json` (16 clases) y `configs/classes.compuesto.next-v2.json` (24 clases). Ambas permanecen como candidatas hasta validar un paquete real y aprobar formalmente la taxonomía; el congelamiento del dataset exige `status: approved` y correspondencia exacta con COCO.
 
 ## Datos
 
@@ -130,11 +130,12 @@ python scripts/dataset_quality_summary.py \
   --frame-quality reports/frame-quality.json \
   --reconciliation reports/manifest-coco-reconciliation.json \
   --split-duplicates reports/cross-split-duplicates.json \
+  --split-leakage reports/recurvo-split-leakage.json \
   --checklist reports/checklist-validation.json \
   --json-out reports/dataset-quality-summary.json
 ```
 
-Los informes son opcionales para permitir ejecuciones parciales, pero un control omitido se marca como no verificado cuando corresponde. Una discrepancia manifiesto–COCO, duplicados exactos entre particiones o errores del checklist bloquean el estado consolidado. Los candidatos perceptuales, avisos geométricos y señales de desenfoque/exposición quedan como advertencias para revisión. El estado READY no certifica la corrección visual de las cajas ni sustituye la revisión experta.
+Los informes son opcionales para permitir ejecuciones parciales, pero un control omitido se marca como no verificado cuando corresponde. Una discrepancia manifiesto–COCO, fuga de vídeo/sesión, duplicados exactos entre particiones o errores del checklist bloquean el estado consolidado. Los candidatos perceptuales, avisos geométricos y señales de desenfoque/exposición quedan como advertencias para revisión. El estado READY no certifica la corrección visual de las cajas ni sustituye la revisión experta.
 
 ## Congelar snapshot reproducible antes de entrenar
 
@@ -164,3 +165,32 @@ El informe de preparación también valida la coherencia entre `configs/classes.
 - No se remapean IDs por posición ni se corrigen automáticamente nombres: cualquier diferencia bloquea el informe para evitar entrenar con etiquetas ambiguas.
 
 Esta validación comprueba la consistencia estructural del contrato; no demuestra que la taxonomía sea biomecánicamente completa ni que las anotaciones reales sean correctas. La taxonomía inicial sigue pendiente de aprobación experta y conciliación con los datos reales.
+## Asignación determinista de particiones por video
+
+El conversor genera un manifiesto en `quarantine`. Para crear particiones de entrenamiento, validación y prueba, primero separar recurvo y compuesto y ejecutar el asignador por perfil:
+
+```bash
+python scripts/assign_video_splits.py \
+  --input datasets/recurvo/dataset-manifest.csv \
+  --output datasets/recurvo/dataset-manifest-split.csv \
+  --profile recurve
+
+python scripts/assign_video_splits.py \
+  --input datasets/compuesto/dataset-manifest.csv \
+  --output datasets/compuesto/dataset-manifest-split.csv \
+  --profile compound
+```
+
+El asignador exige SHA-256 válido y coincidente con `source_video_id` en todas las filas, requiere al menos tres grupos independientes y mantiene unidos tanto los fotogramas del mismo video como todos los videos que comparten `session_id`. Usa componentes conectados para que una relación compartida de video o sesión no pueda cruzar particiones. La asignación es determinista y escribe un archivo nuevo; no modifica el manifiesto de entrada. Los registros sin procedencia verificada se rechazan y deben permanecer en cuarentena para revisión. Con pocos videos, las proporciones pueden diferir de 70/15/15; no se debe interpretar una partición pequeña como evaluación estadísticamente suficiente. Ejecutar después la auditoría de vídeo/sesión y la de duplicados entre particiones:
+
+```bash
+python scripts/check_split_leakage.py \
+  --manifest datasets/recurvo/dataset-manifest-split.csv \
+  --json-out reports/recurvo-split-leakage.json
+
+python scripts/check_split_leakage.py \
+  --manifest datasets/compuesto/dataset-manifest-split.csv \
+  --json-out reports/compuesto-split-leakage.json
+```
+
+El checker revisa ambos campos (`source_video_id` y `session_id`) por defecto. El informe JSON se puede entregar al resumen consolidado mediante `--split-leakage`; cualquier grupo que cruce particiones bloquea la preparación.

@@ -27,7 +27,7 @@ class DatasetReadinessGateTests(unittest.TestCase):
         self.fields = ["frame_id", "source_video_id", "session_id", "archer_id", "frame_index",
                        "timestamp_ms", "image_path", "split", "annotation_file",
                        "annotation_image_id", "review_status", "source_sha256"]
-        self.row = {"frame_id": "f1", "source_video_id": "v1", "session_id": "s1",
+        self.row = {"frame_id": "f1", "source_video_id": "sha256:" + ("a" * 64), "session_id": "s1",
                     "archer_id": "a1", "frame_index": "0", "timestamp_ms": "0",
                     "image_path": "images/f1.jpg", "split": "train", "annotation_file": "train.json",
                     "annotation_image_id": "10", "review_status": "approved",
