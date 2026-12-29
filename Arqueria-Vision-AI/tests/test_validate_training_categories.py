@@ -51,5 +51,17 @@ class TrainingCategoryMappingTests(unittest.TestCase):
             build_mapping(self.classes, [self.coco])
 
 
+    def test_next_v2_modality_taxonomies_are_exact_and_contiguous(self):
+        root = Path(__file__).resolve().parents[1] / "configs"
+        expected = {
+            "classes.recurvo.next-v2.json": ["string", "upperLimb", "lowerLimb", "riser", "grip", "arrow", "arrowRest", "nockingPoint", "stabilizer", "longStabilizer", "sideStabilizer", "sight", "clicker", "plunger", "fingerTab", "stringServing"],
+            "classes.compuesto.next-v2.json": ["string", "upperLimb", "lowerLimb", "riser", "grip", "arrow", "arrowRest", "nockingPoint", "stabilizer", "longStabilizer", "sideStabilizer", "upperCable", "lowerCable", "upperCam", "lowerCam", "sight", "peepSight", "dLoop", "releaseAid", "cableGuard", "cableSlide", "idlerWheel", "limbBolt", "stringServing"],
+        }
+        for filename, names in expected.items():
+            config = json.loads((root / filename).read_text(encoding="utf-8"))
+            rows = config["classes"]
+            self.assertEqual([row["id"] for row in rows], list(range(len(names))))
+            self.assertEqual([row["name"] for row in rows], names)
+            self.assertEqual(config["status"], "candidate_pending_real_package_validation")
 if __name__ == "__main__":
     unittest.main()
