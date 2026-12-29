@@ -13,7 +13,7 @@ class NextPackageConversionTests(unittest.TestCase):
     def test_converts_boxes_to_pixel_coco_and_keeps_keypoints_auxiliary(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            source, output = root / "package.json", root / "draft.zip"
+            source, output = root / "private-athlete-session-export.json", root / "draft.zip"
             package = {
                 "format": "arqueria-vision-equipment-annotations",
                 "formatVersion": 2,
@@ -63,6 +63,11 @@ class NextPackageConversionTests(unittest.TestCase):
                 self.assertEqual(len(coco["annotations"]), 2)
                 self.assertEqual(coco["images"][0]["frame_sha256"], hashlib.sha256(b"\xff\xd8\xff\xd9").hexdigest())
                 self.assertEqual(len(keypoints), 2)
+                self.assertTrue(coco["images"][0]["frame_id"].startswith("frame_"))
+                self.assertTrue(coco["annotations"][0]["attributes"]["source_annotation_id"].startswith("annotation_"))
+                self.assertTrue(coco["annotations"][0]["attributes"]["source_object_id"].startswith("object_"))
+                self.assertTrue(keypoints[0]["source_annotation_id"].startswith("annotation_"))
+                self.assertTrue(keypoints[0]["source_object_id"].startswith("object_"))
                 self.assertEqual(coco["images"][0]["source_video_id"], "sha256:" + "c" * 64)
                 self.assertEqual(coco["images"][0]["source_sha256"], "c" * 64)
                 self.assertTrue(coco["images"][0]["archer_id"].startswith("archer_"))
@@ -74,11 +79,17 @@ class NextPackageConversionTests(unittest.TestCase):
                 self.assertIn(",archer_", manifest)
                 self.assertNotIn("athlete-1", manifest)
                 self.assertNotIn("session-1", manifest)
+                self.assertNotIn("ann1", manifest)
+                self.assertNotIn("obj1", manifest)
                 self.assertIn("annotation_file,annotation_image_id", manifest)
                 self.assertIn("annotations/instances_draft.json,1,approved,", manifest)
                 self.assertIn(",recurve,front", manifest)
                 self.assertEqual(len(manifest.strip().splitlines()), 2)
                 self.assertIn("images/recurvo_frame_000001.jpg", archive.namelist())
+                exported_bytes = b"".join(archive.read(name) for name in archive.namelist() if not name.startswith("images/"))
+                for private_id in (b"athlete-1", b"session-1", b"ann1", b"ann2", b"obj1", b"obj2",
+                                   b"private-athlete-session-export.json"):
+                    self.assertNotIn(private_id, exported_bytes)
 
 
     def test_rejects_reused_asset_with_inconsistent_dimensions(self):
