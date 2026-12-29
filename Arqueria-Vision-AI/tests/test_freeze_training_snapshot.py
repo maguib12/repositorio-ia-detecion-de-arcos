@@ -16,27 +16,27 @@ class FreezeTrainingSnapshotTests(unittest.TestCase):
         (self.root / "images" / "frame.jpg").write_bytes(b"synthetic-image")
         (self.root / "images" / "frame-val.jpg").write_bytes(b"synthetic-val-image")
         self.classes = self.root / "classes.json"
-        self.classes.write_text('{"status":"approved","classes":[{"id":0,"name":"bow"}]}', encoding="utf-8")
+        self.classes.write_text('{"status":"approved","profile":"recurvo","classes":[{"id":0,"name":"bow"}]}', encoding="utf-8")
         self.profiles = self.root / "profiles.json"
         self.profiles.write_text('{"profiles":{"recurve":{"components":[]}}}', encoding="utf-8")
         self.contract = self.root / "contract.json"
         self.contract.write_text('{"contract_version":"draft"}', encoding="utf-8")
         self.coco = self.root / "annotations" / "train.json"
         self.coco.write_text(json.dumps({
-            "images": [{"id": 1, "file_name": "../images/frame.jpg"}],
+            "info": {"profile": "recurve"}, "images": [{"id": 1, "file_name": "../images/frame.jpg", "archery_profile": "recurve"}],
             "annotations": [{"id": 1, "image_id": 1, "category_id": 1}],
             "categories": [{"id": 1, "name": "bow"}]}), encoding="utf-8")
         self.val = self.root / "annotations" / "val.json"
         self.val.write_text(json.dumps({
-            "images": [{"id": 2, "file_name": "../images/frame-val.jpg"}],
+            "info": {"profile": "recurve"}, "images": [{"id": 2, "file_name": "../images/frame-val.jpg", "archery_profile": "recurve"}],
             "annotations": [{"id": 2, "image_id": 2, "category_id": 1}],
             "categories": [{"id": 1, "name": "bow"}]}), encoding="utf-8")
         self.manifest = self.root / "manifest.csv"
         self.write_manifest([
             ["frame-a", "sha256:" + "a" * 64, "session-a", "archer-a", "images/frame.jpg",
-             "train", "annotations/train.json", "1", "approved", "a" * 64],
+             "train", "annotations/train.json", "1", "approved", "a" * 64, "recurve"],
             ["frame-b", "sha256:" + "b" * 64, "session-b", "archer-b", "images/frame-val.jpg",
-             "val", "annotations/val.json", "2", "approved", "b" * 64],
+             "val", "annotations/val.json", "2", "approved", "b" * 64, "recurve"],
         ])
 
     def tearDown(self):
@@ -45,7 +45,7 @@ class FreezeTrainingSnapshotTests(unittest.TestCase):
     def write_manifest(self, rows):
         fields = ["frame_id", "source_video_id", "session_id", "archer_id",
                   "image_path", "split", "annotation_file", "annotation_image_id",
-                  "review_status", "source_sha256"]
+                  "review_status", "source_sha256", "archery_profile"]
         with self.manifest.open("w", newline="", encoding="utf-8") as f:
             writer = csv.writer(f)
             writer.writerow(fields)
@@ -87,6 +87,20 @@ class FreezeTrainingSnapshotTests(unittest.TestCase):
         self.classes.write_text('{"status":"candidate","classes":[{"id":0,"name":"bow"}]}', encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "status approved"):
             self.call()
+    def test_manifest_profile_must_match_model_classes(self):
+        rows = list(csv.reader(self.manifest.open(encoding="utf-8")))[1:]
+        rows[0][10] = "compound"
+        self.write_manifest(rows)
+        with self.assertRaisesRegex(ValueError, "archery_profile does not match"):
+            self.call()
+
+    def test_coco_profile_must_match_model_classes(self):
+        data = json.loads(self.val.read_text(encoding="utf-8"))
+        data["info"]["profile"] = "compound"
+        self.val.write_text(json.dumps(data), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "COCO profile does not match"):
+            self.call()
+
     def test_coco_taxonomy_must_match_model_classes(self):
         data = json.loads(self.val.read_text(encoding="utf-8"))
         data["categories"] = [{"id": 1, "name": "upper_limb"}]
