@@ -145,7 +145,7 @@ def convert_package(input_path, output_path):
             "image_path": asset_metadata[ann["image"]["assetId"]]["image_path"],
             "frame_sha256": asset_metadata[ann["image"]["assetId"]]["frame_sha256"],
             "source_video_id": source.get("id", ""),
-            "session_id": _pseudonym(ann["sequenceId"], "session"),
+            "session_id": _session_pseudonym(ann["athleteId"], ann["sequenceId"]),
             "archer_id": _pseudonym(ann["athleteId"], "archer"),
             "frame_index": ann["frameIndex"],
             "timestamp_ms": ann["timestampMs"],
