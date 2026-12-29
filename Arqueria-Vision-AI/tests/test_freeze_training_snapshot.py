@@ -30,7 +30,7 @@ class FreezeTrainingSnapshotTests(unittest.TestCase):
         self.val.write_text(json.dumps({
             "images": [{"id": 2, "file_name": "../images/frame-val.jpg"}],
             "annotations": [{"id": 2, "image_id": 2, "category_id": 1}],
-            "categories": [{"id": 0, "name": "bow"}]}), encoding="utf-8")
+            "categories": [{"id": 1, "name": "bow"}]}), encoding="utf-8")
         self.manifest = self.root / "manifest.csv"
         self.write_manifest([
             ["frame-a", "sha256:" + "a" * 64, "session-a", "archer-a", "images/frame.jpg",
