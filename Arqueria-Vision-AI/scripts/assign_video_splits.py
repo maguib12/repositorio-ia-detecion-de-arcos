@@ -18,7 +18,7 @@ def assign_splits(manifest_path, output_path, profile):
     manifest_path, output_path = Path(manifest_path), Path(output_path)
     with manifest_path.open(newline="", encoding="utf-8-sig") as handle:
         reader = csv.DictReader(handle)
-        required = {"source_video_id", "source_sha256", "split", "archery_profile"}
+        required = {"source_video_id", "source_sha256", "session_id", "split", "archery_profile", "review_status"}
         if not reader.fieldnames or not required.issubset(reader.fieldnames):
             raise ValueError(f"Manifest must contain columns: {sorted(required)}")
         fieldnames = list(reader.fieldnames)
@@ -45,6 +45,11 @@ def assign_splits(manifest_path, output_path, profile):
             raise ValueError(f"CSV line {line}: modality does not match requested profile {profile}.")
         if (row.get("split") or "").strip().lower() != "quarantine":
             raise ValueError(f"CSV line {line}: input must contain only quarantine rows.")
+        if (row.get("review_status") or "").strip().lower() != "approved":
+            raise ValueError(f"CSV line {line}: only human-approved annotations can be assigned to training splits.")
+        session_id = (row.get("session_id") or "").strip()
+        if not session_id:
+            raise ValueError(f"CSV line {line}: session_id is required to prevent session leakage.")
         video_id = (row.get("source_video_id") or "").strip()
         digest = (row.get("source_sha256") or "").strip().lower()
         if not video_id:
@@ -57,12 +62,10 @@ def assign_splits(manifest_path, output_path, profile):
             union(index, first_by_video[video_id])
         else:
             first_by_video[video_id] = index
-        session_id = (row.get("session_id") or "").strip()
-        if session_id:
-            if session_id in first_by_session:
-                union(index, first_by_session[session_id])
-            else:
-                first_by_session[session_id] = index
+        if session_id in first_by_session:
+            union(index, first_by_session[session_id])
+        else:
+            first_by_session[session_id] = index
 
     grouped_rows = defaultdict(list)
     for index in range(len(rows)):
