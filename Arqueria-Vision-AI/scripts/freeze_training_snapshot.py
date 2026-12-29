@@ -10,7 +10,7 @@ from pathlib import Path
 SPLITS = {"train", "val", "test"}
 REQUIRED = {"frame_id", "source_video_id", "session_id", "archer_id",
             "image_path", "split", "annotation_file", "annotation_image_id",
-            "review_status", "source_sha256"}
+            "review_status", "source_sha256", "archery_profile"}
 
 
 def sha256_file(path):
@@ -68,6 +68,11 @@ def build_snapshot(root, manifest, classes, profiles, export_contract, split_coc
         raise ValueError(f"Invalid classes configuration: {exc}") from exc
     if not isinstance(class_config, dict) or class_config.get("status") != "approved":
         raise ValueError("Model classes configuration must have status approved before snapshot freeze.")
+    profile_map = {"recurvo": "recurve", "compuesto": "compound"}
+    configured_profile = class_config.get("profile")
+    expected_profile = profile_map.get(configured_profile)
+    if expected_profile is None:
+        raise ValueError("Model classes configuration must declare profile recurvo or compuesto.")
     configured_classes = class_config.get("classes")
     if not isinstance(configured_classes, list) or not configured_classes:
         raise ValueError("Classes configuration must contain a non-empty classes list.")
@@ -82,6 +87,12 @@ def build_snapshot(root, manifest, classes, profiles, export_contract, split_coc
     coco_index = {}
     manifest_image_ids = {split: set() for split in coco_paths}
     for split, data in coco_data.items():
+        coco_profile = data.get("info", {}).get("profile") if isinstance(data.get("info"), dict) else None
+        if coco_profile != expected_profile:
+            raise ValueError(f"{split}: COCO profile does not match approved classes configuration ({expected_profile}).")
+        for image in data["images"]:
+            if image.get("archery_profile") != expected_profile:
+                raise ValueError(f"{split}: image profile does not match approved classes configuration ({expected_profile}).")
         actual_categories = data["categories"]
         normalized_categories = [
             {"id": item.get("id"), "name": item.get("name")}
@@ -114,6 +125,8 @@ def build_snapshot(root, manifest, classes, profiles, export_contract, split_coc
                 continue
             if split not in SPLITS or split not in coco_paths:
                 raise ValueError(f"CSV line {line}: split '{split}' has no supplied COCO file")
+            if row["archery_profile"].strip().lower() != expected_profile:
+                raise ValueError(f"CSV line {line}: archery_profile does not match approved classes configuration ({expected_profile})")
             if row["review_status"].strip().lower() != "approved":
                 raise ValueError(f"CSV line {line}: frame {row['frame_id']} is not approved")
             frame_id = row["frame_id"].strip()
