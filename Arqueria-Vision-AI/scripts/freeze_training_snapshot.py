@@ -76,6 +76,7 @@ def build_snapshot(root, manifest, classes, profiles, export_contract, split_coc
     rows = []
     frame_ids, image_paths, group_splits = set(), {}, {}
     video_hashes, hash_videos = {}, {}
+    frame_hash_splits = {}
     with manifest.open(newline="", encoding="utf-8-sig") as handle:
         reader = csv.DictReader(handle)
         if not reader.fieldnames or not REQUIRED.issubset(reader.fieldnames):
@@ -133,9 +134,16 @@ def build_snapshot(root, manifest, classes, profiles, export_contract, split_coc
             coco_image = (image_path.parent / image["file_name"]).resolve()
             if image_path != coco_image:
                 raise ValueError(f"CSV line {line}: manifest image_path differs from COCO file_name")
+            frame_digest = sha256_file(image_path)
+            previous_split = frame_hash_splits.setdefault(frame_digest, split)
+            if previous_split != split:
+                raise ValueError(
+                    f"Exact duplicate frame content crosses splits: SHA-256 {frame_digest} "
+                    f"appears in {previous_split} and {split}"
+                )
             rows.append({
                 "frame_id": frame_id, "split": split, "source_video_id": video,
-                "session_id": row["session_id"].strip(), "frame_sha256": sha256_file(image_path),
+                "session_id": row["session_id"].strip(), "frame_sha256": frame_digest,
             })
 
     for split, images in coco_index.items():
