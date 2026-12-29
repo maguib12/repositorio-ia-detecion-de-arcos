@@ -37,11 +37,14 @@ class DatasetQualitySummaryTests(unittest.TestCase):
 
     def test_missing_readiness_is_not_a_pass(self):
         report = build_summary()
-        self.assertEqual(report["status"], "READY_WITH_WARNINGS")
+        self.assertEqual(report["status"], "BLOCKED")
+        self.assertFalse(report["ready"])
         self.assertIn("report_not_supplied", {x["code"] for x in report["issues"]})
 
     def test_missing_split_leakage_report_is_unverified(self):
         report = build_summary()
+        self.assertEqual(report["status"], "BLOCKED")
+        self.assertFalse(report["ready"])
         self.assertIn("report_not_supplied", {x["code"] for x in report["issues"]})
         self.assertIn("split_leakage", {x["source"] for x in report["issues"]})
 
